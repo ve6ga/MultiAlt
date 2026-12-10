@@ -139,7 +139,7 @@ export function AppTab({ s }: { s: UseSettingsReturn }) {
       <Toggle
         label="Show announcements"
         description="Shows a small banner with news from the MultiAlt team, like events and giveaways. Turn it off and the app stops checking for them."
-        checked={s.get("General", "ShowAnnouncements", "true") !== "false"}
+        checked={s.get("General", "ShowAnnouncements", "false") === "true"}
         onChange={(on) => {
           s.setBool("General", "ShowAnnouncements", on);
           announceAnnouncementsSetting(on);

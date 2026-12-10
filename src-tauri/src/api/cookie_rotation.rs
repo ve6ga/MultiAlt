@@ -24,6 +24,19 @@ use reqwest::header::{HeaderMap, COOKIE, SET_COOKIE};
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
+/// Quem grava na hora um cookie girado: recebe (enviado, novo) e devolve se
+/// alguma conta guardada tinha o enviado. Registrado uma vez no `setup` do app
+/// (fork ve6ga): sem ele, só os comandos que chamam [`take_rotated`] gravavam, e
+/// o cookie girado em qualquer outro caminho (Web API local, playability,
+/// rodada de sessão) se perdia ao fechar o app.
+pub type RotationSink = Box<dyn Fn(&str, &str) -> bool + Send + Sync>;
+static SINK: std::sync::OnceLock<RotationSink> = std::sync::OnceLock::new();
+
+/// Registra o [`RotationSink`]. Só a primeira chamada vale.
+pub fn set_sink(sink: RotationSink) {
+    let _ = SINK.set(sink);
+}
+
 /// Cookie velho → cookie novo. Só em memória; vazio na maior parte do tempo.
 static ROTATED: LazyLock<Mutex<HashMap<String, String>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -106,6 +119,10 @@ pub fn note_response(sent: &str, headers: &HeaderMap) {
         return;
     };
     if new == sent {
+        return;
+    }
+    // Gravado direto numa conta guardada: nada fica esperando em memória.
+    if SINK.get().is_some_and(|sink| sink(sent, &new)) {
         return;
     }
     if let Ok(mut map) = ROTATED.lock() {

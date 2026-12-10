@@ -585,6 +585,15 @@ pub fn run() {
             roblox_web::on_main_page_load(webview, payload);
         })
         .setup(|app| {
+            // Cookie girado pelo Roblox em qualquer pedido vai direto para o
+            // cofre (fork ve6ga): nenhuma sessão morre por cookie velho.
+            let rotation_app = app.handle().clone();
+            api::cookie_rotation::set_sink(Box::new(move |sent, new| {
+                rotation_app
+                    .state::<AccountStore>()
+                    .replace_token_everywhere(sent, new)
+                    .unwrap_or(false)
+            }));
             license::init();
             license::gate::reevaluate(license::now_unix(), false);
             license::spawn_refresh_loop();

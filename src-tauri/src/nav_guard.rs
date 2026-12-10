@@ -137,7 +137,7 @@ mod nav_guard_tests {
     fn every_other_site_is_refused() {
         for address in [
             "https://www.roblox.com/home",
-            "https://github.com/luanmacea/MultiAlt",
+            "https://github.com/ve6ga/MultiAlt",
             "https://evil.example/",
             "http://localhost/",
             "http://localhost:1420/",

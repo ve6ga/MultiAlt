@@ -1406,6 +1406,26 @@ impl AccountStore {
     /// resposta (`api::cookie_rotation`): se a conta já ganhou outro cookie
     /// nesse meio-tempo (novo login, refresh), o da resposta velha não passa
     /// por cima. Marca `valid = true`: o Roblox acabou de entregar sessão nova.
+    /// Troca `old_token` por `new_token` em toda conta guardada que ainda o
+    /// tenha (cookie girado pelo Roblox, gravado na hora pelo sink de
+    /// `api::cookie_rotation`). Devolve se alguma conta mudou.
+    pub fn replace_token_everywhere(&self, old_token: &str, new_token: &str) -> Result<bool, String> {
+        if old_token.trim().is_empty() || new_token.trim().is_empty() || old_token == new_token {
+            return Ok(false);
+        }
+        let mut accounts = self.lock_accounts()?;
+        let mut changed = false;
+        for account in accounts.iter_mut().filter(|a| a.security_token == old_token) {
+            account.security_token = new_token.to_string();
+            account.valid = true;
+            changed = true;
+        }
+        if changed {
+            self.save_locked(&accounts)?;
+        }
+        Ok(changed)
+    }
+
     pub fn replace_token_if(
         &self,
         user_id: i64,

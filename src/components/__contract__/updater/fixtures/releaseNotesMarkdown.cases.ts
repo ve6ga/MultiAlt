@@ -6,7 +6,7 @@
  * lists as an open question (docs/gpl-rewrite/specs/B12-updater.md, §11);
  * cases marked "D3" follow the owner's decision on those questions.
  */
-const REPO = "https://github.com/luanmacea/MultiAlt";
+const REPO = "https://github.com/ve6ga/MultiAlt";
 
 // Linha "Chave: valor" do cabeçalho técnico das releases antigas.
 const field = (key: string, value: string) => `${key}: ${value}`;

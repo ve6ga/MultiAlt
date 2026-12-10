@@ -38,14 +38,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Settings › App › Show announcements", () => {
-  it("is on by default and says what it is and that off stops the check", async () => {
+  // Fork ve6ga: the announcements come from the original project's server, so
+  // they stay off until the user turns them on.
+  it("is off by default and says what it is and that off stops the check", async () => {
     render(<Harness />);
     const toggle = await screen.findByRole("switch", { name: /Show announcements/ });
-    expect(toggle).toBeChecked();
+    expect(toggle).not.toBeChecked();
     expect(screen.getByText(/the app stops checking for them/)).toBeInTheDocument();
   });
 
   it("turning it off writes General.ShowAnnouncements=false and tells the banner", async () => {
+    stored = { General: { ShowAnnouncements: "true" } };
     const heard: boolean[] = [];
     const off = onAnnouncementsSetting((on) => heard.push(on));
     render(<Harness />);

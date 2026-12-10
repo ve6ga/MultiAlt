@@ -12,8 +12,11 @@
 // `General.AutoSessionCheckMinutes` (padrão 60, de 15 a 1440).
 //
 // Regras que não podem se perder:
-// - **Só leitura e sem refresh** (`read_without_refresh` + `check_session`): o
-//   refresh derruba as sessões abertas da conta.
+// - **Nunca o refresh que desloga** (`logoutfromallsessionsandreauthenticate`):
+//   ele derruba as sessões abertas da conta. Fork ve6ga: conta viva recebe o
+//   refresh **silencioso** (`POST /v1/session/refresh`), que só pede ao Roblox
+//   um cookie em dia; o cookie novo é gravado na hora. Assim conta parada por
+//   semanas não morre por cookie velho.
 // - Só a resposta certa muda a conta: 401 → inválida; 200 **da mesma conta**
 //   → válida. Moderação, cookie de outra conta, rede e 5xx não mexem em nada
 //   ("não sei" nunca vira inválida).
@@ -123,6 +126,15 @@ async fn session_watch_round(
                 unknown_streak = 0;
                 if state.set_valid(user_id, true).unwrap_or(false) {
                     round.revived.push(user_id);
+                }
+                // Refresh silencioso: falha aqui (rede, 5xx) não muda nada.
+                let renewed = read_without_refresh(state, user_id, |cookie| async move {
+                    let renewed = api::auth::refresh_session(&cookie).await?;
+                    Ok::<_, String>(renewed.new_cookie.map(|fresh| (cookie, fresh)))
+                })
+                .await;
+                if let Ok(Some((sent, fresh))) = renewed {
+                    let _ = state.replace_token_if(user_id, &sent, &fresh);
                 }
             }
             WatchStep::Dead => {
@@ -347,8 +359,8 @@ mod session_watch_tests {
         assert!(valid_of(&store, 9301));
     }
 
-    /// Leitura pura: nunca o refresh (que derruba as sessões abertas), e cede
-    /// a vez ao "Check accounts" manual.
+    /// Nunca o refresh que derruba as sessões abertas (só o silencioso,
+    /// `refresh_session`), e cede a vez ao "Check accounts" manual.
     #[test]
     fn the_watch_only_reads_and_yields_to_the_manual_check() {
         let src = include_str!("session_watch.rs");
@@ -356,9 +368,14 @@ mod session_watch_tests {
         assert!(production.contains("read_without_refresh("));
         for forbidden in ["run_with_", "session_retry", "refresh_account_", "session("] {
             let hits = production.matches(forbidden).count();
-            let allowed = if forbidden == "session(" { production.matches("check_session(").count() } else { 0 };
+            let allowed = if forbidden == "session(" {
+                production.matches("check_session(").count() + production.matches("refresh_session(").count()
+            } else {
+                0
+            };
             assert_eq!(hits, allowed, "{forbidden}");
         }
+        assert!(!production.contains("log_out_other_sessions("));
         assert!(production.contains("!ACCOUNT_CHECK_RUNNING.load(Ordering::SeqCst)"));
     }
 

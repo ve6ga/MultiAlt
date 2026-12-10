@@ -42,7 +42,7 @@ const NO_PRO_BUILD: &str = "no_pro_build";
 const MISSING_MANIFEST_ERROR: &str = "Could not fetch a valid release JSON from the remote";
 
 /// Onde o workflow de release publica os manifestos das edições grátis.
-const FREE_MANIFEST_ROOT: &str = "https://raw.githubusercontent.com/luanmacea/MultiAlt/update-manifests";
+const FREE_MANIFEST_ROOT: &str = "https://raw.githubusercontent.com/ve6ga/MultiAlt/update-manifests";
 
 const UPDATE_PROGRESS_EVENT: &str = "update-download-progress";
 const DOWNLOAD_PROGRESS_INTERVAL: std::time::Duration = std::time::Duration::from_millis(100);
