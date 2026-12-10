@@ -44,9 +44,10 @@ pub struct Announcement {
     pub ends_at: Option<i64>,
 }
 
-/// `General.ShowAnnouncements`: ligado quando não está escrito `false`.
+/// `General.ShowAnnouncements`: fork ve6ga — desligado a menos que esteja
+/// escrito `true` (os avisos vêm do servidor do projeto original).
 fn announcements_enabled(raw_setting: &str) -> bool {
-    !raw_setting.trim().eq_ignore_ascii_case("false")
+    raw_setting.trim().eq_ignore_ascii_case("true")
 }
 
 fn announcement_id_is_valid(id: &str) -> bool {
@@ -314,8 +315,8 @@ mod announcements_tests {
     }
 
     #[test]
-    fn the_setting_is_on_unless_written_false() {
-        assert!(announcements_enabled(""));
+    fn the_setting_is_off_unless_written_true() {
+        assert!(!announcements_enabled(""));
         assert!(announcements_enabled("true"));
         assert!(!announcements_enabled("false"));
         assert!(!announcements_enabled(" False "));

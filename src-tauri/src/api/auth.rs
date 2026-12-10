@@ -445,6 +445,36 @@ pub async fn log_out_other_sessions(security_token: &str) -> Result<RefreshResul
     })
 }
 
+/// Renova o cookie desta sessão **sem** derrubar as outras:
+/// `POST /v1/session/refresh`. É o caminho que a equipe do Roblox indicou para
+/// manter o `.ROBLOSECURITY` em dia depois da mudança de formato de maio/2026
+/// (DevForum "Upcoming .ROBLOSECURITY Cookie Format Changes", 19/05/2026: "this
+/// request will force a Set-Cookie header to be sent to your client with an
+/// up-to-date .ROBLOSECURITY cookie"). `new_cookie` vem vazio quando o Roblox
+/// não girou o cookie (a sessão continua válida com o mesmo).
+pub async fn refresh_session(security_token: &str) -> Result<RefreshResult, String> {
+    let csrf = get_csrf_token(security_token).await?;
+    let url = format!("{}/v1/session/refresh", endpoints::host("auth"));
+    let request = as_account(build_client().post(url), security_token)
+        .header(REFERER, site_referer())
+        .header(CONTENT_TYPE, JSON_CONTENT)
+        .body("{}");
+    let response = send_with_csrf_retry(request, &csrf).await?;
+    let status = response.status();
+    if !status.is_success() {
+        let body = response.text().await.unwrap_or_default();
+        return Err(format!(
+            "Failed to refresh the session (status {}): {}",
+            status.as_u16(),
+            body
+        ));
+    }
+    Ok(RefreshResult {
+        success: true,
+        new_cookie: roblosecurity_from_headers(response.headers()),
+    })
+}
+
 /// Prefixo estável dos erros de troca de senha/e-mail. A tela reconhece o tipo
 /// por ele e mostra a frase traduzida (`credentialErrorText` no frontend).
 /// Formato: `credential-error:<tipo>:<status>:<detalhe do Roblox>`.

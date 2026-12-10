@@ -219,12 +219,15 @@ fn actions_renew_at_most_through_the_retry_helper() {
     }
     let body = b01_fn_text(&src, "refresh_cookie");
     assert!(body.contains("refresh_account_session"), "the explicit 'Sign out of other sessions' renews");
-    // Nobody else in the file calls the renewal directly.
+    // Fork ve6ga: only the explicit button signs out other sessions. The retry
+    // helper renews quietly (`POST /v1/session/refresh`) instead.
     let callers: Vec<&str> = src
         .lines()
         .filter(|l| l.contains("refresh_account_session(") && !l.trim_start().starts_with("async fn") && !l.trim_start().starts_with("//"))
         .collect();
-    assert_eq!(callers.len(), 2, "run_with_session_retry and refresh_cookie only: {callers:#?}");
+    assert_eq!(callers.len(), 1, "refresh_cookie only: {callers:#?}");
+    let retry = b01_fn_text(&src, "run_with_session_retry");
+    assert!(retry.contains("renew_session_quietly("), "{retry}");
 }
 
 #[test]

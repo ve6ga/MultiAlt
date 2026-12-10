@@ -10,7 +10,7 @@
 
 use super::*;
 
-const PUBLIC_MANIFESTS: &str = "https://raw.githubusercontent.com/luanmacea/MultiAlt/update-manifests/";
+const PUBLIC_MANIFESTS: &str = "https://raw.githubusercontent.com/ve6ga/MultiAlt/update-manifests/";
 
 fn v(raw: &str) -> semver::Version {
     semver::Version::parse(raw).unwrap()

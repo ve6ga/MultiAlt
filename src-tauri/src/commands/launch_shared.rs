@@ -4727,7 +4727,7 @@ pub(crate) fn spawn_playability_note(app: &tauri::AppHandle, store: &AccountStor
         let Ok(universe_id) = api::roblox::get_universe_of_place(place_id).await else { return };
         let url = format!("{}/v1/games/multiget-playability-status?universeIds={universe_id}", api::endpoints::host("games"));
         let client = api::http_client::client();
-        let Ok(response) = client.get(url).header("Cookie", format!(".ROBLOSECURITY={cookie}")).send().await else { return };
+        let Ok(response) = api::cookie_rotation::SendNoting::send_noting(client.get(url).header("Cookie", format!(".ROBLOSECURITY={cookie}"))).await else { return };
         if !response.status().is_success() {
             return;
         }

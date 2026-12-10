@@ -1,6 +1,15 @@
 **English** | [Português](README.pt-BR.md)
 
 # MultiAlt — Roblox Account Manager
+
+> [!IMPORTANT]
+> **This is ve6ga's fork of [luanmacea/MultiAlt](https://github.com/luanmacea/MultiAlt).** It keeps your Roblox accounts signed in:
+> - Every new `.ROBLOSECURITY` cookie Roblox sends back is saved immediately, from any request, so saved sessions don't expire after Roblox's May 2026 cookie change.
+> - Signed-in accounts are refreshed quietly through `POST auth.roblox.com/v1/session/refresh` on each automatic session check, so accounts you don't use for weeks stay alive.
+> - A session error **never** signs the account out of its other sessions anymore. Only the explicit "Sign out of other sessions" button does that.
+> - Announcements from the original project's server are off by default.
+>
+> **[⬇ Download this fork's installer (.msi)](https://github.com/ve6ga/MultiAlt/releases/latest/download/MultiAlt-Setup.msi)**. It updates itself from this repository only. The links below this box are the original project's.
 ![MultiAlt: every Roblox account in one list, with the account checks on the side](Images/screens/accounts.png)
 
 <p align="center">

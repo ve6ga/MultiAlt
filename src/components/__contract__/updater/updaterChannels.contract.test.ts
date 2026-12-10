@@ -207,7 +207,7 @@ describe("updater configuration the signature check depends on", () => {
   it("carries this project's minisign public key", () => {
     const decoded = Buffer.from(conf.plugins.updater.pubkey, "base64").toString("utf8");
     const [comment, key] = decoded.trim().split("\n");
-    expect(comment).toBe("untrusted comment: minisign public key: AD1DD89E1B8A1055");
+    expect(comment).toBe("untrusted comment: minisign public key: 87924E531BB9D2CF");
     expect(key).toMatch(/^RW[A-Za-z0-9+/]{54}$/);
   });
 

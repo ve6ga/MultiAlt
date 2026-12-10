@@ -7,7 +7,9 @@
 // abertos. Por isso:
 // - leitura usa `read_without_refresh` e nunca renova;
 // - ação na conta usa `run_with_session_retry`: no máximo uma renovação e uma
-//   nova tentativa, e só quando o erro é de sessão;
+//   nova tentativa, e só quando o erro é de sessão. A renovação dela é a
+//   **silenciosa** (`renew_session_quietly` → `POST /v1/session/refresh`), que
+//   não derruba nenhuma outra sessão (fork ve6ga);
 // - o único outro ponto que renova é o "Sign out of other sessions" explícito
 //   (`refresh_cookie`).
 
@@ -89,6 +91,20 @@ async fn refresh_account_session(store: &AccountStore, user_id: i64) -> Result<S
     Ok(fresh)
 }
 
+/// Renovação **silenciosa**: pede ao Roblox um cookie em dia
+/// (`POST /v1/session/refresh`) sem deslogar nenhuma outra sessão da conta, e
+/// devolve o cookie guardado depois dela. Cookie morto (401) volta como erro de
+/// sessão; aí só um login novo resolve.
+async fn renew_session_quietly(store: &AccountStore, user_id: i64) -> Result<String, String> {
+    let account = mark_refresh_attempt(store, user_id)?;
+    let renewed = api::auth::refresh_session(&account.security_token).await?;
+    adopt_rotated_cookie(store, user_id, &account.security_token);
+    if let Some(fresh) = renewed.new_cookie.filter(|cookie| !cookie.is_empty()) {
+        store.replace_token_if(user_id, &account.security_token, &fresh)?;
+    }
+    get_cookie(store, user_id)
+}
+
 /// Se a resposta de um pedido feito com `sent` trouxe um `.ROBLOSECURITY` novo,
 /// grava-o — só se a conta ainda estiver com `sent` (um login novo no
 /// meio-tempo não é desfeito). Falha de gravação vira log, sem o cookie.
@@ -102,7 +118,8 @@ fn adopt_rotated_cookie(store: &AccountStore, user_id: i64, sent: &str) {
 }
 
 /// **Ação** na conta: roda `op` com o cookie guardado; se o Roblox disser que
-/// a sessão morreu, renova uma vez e tenta de novo uma vez. Erro que não é de
+/// a sessão morreu, renova uma vez **em silêncio** (sem derrubar outras
+/// sessões) e tenta de novo uma vez. Erro que não é de
 /// sessão volta como veio, sem renovar nada.
 async fn run_with_session_retry<T, F, Fut>(store: &AccountStore, user_id: i64, mut op: F) -> Result<T, String>
 where
@@ -120,7 +137,7 @@ where
         return Err(error);
     }
 
-    let fresh = match refresh_account_session(store, user_id).await {
+    let fresh = match renew_session_quietly(store, user_id).await {
         Ok(fresh) => fresh,
         Err(e) if is_auth_session_error(&e) => return Err(session_relogin_error()),
         Err(e) => return Err(e),
@@ -2018,6 +2035,24 @@ mod account_api_http_tests {
             .await;
     }
 
+    /// Mounts the non-destructive `POST /v1/session/refresh` that
+    /// `renew_session_quietly` calls, optionally handing back a fresh cookie.
+    async fn mount_session_refresh(token: &str, new_cookie: Option<&str>, status: u16) {
+        let mut response = ResponseTemplate::new(status);
+        if let Some(cookie) = new_cookie {
+            response = response.insert_header(
+                "set-cookie",
+                format!(".ROBLOSECURITY={}; path=/; HttpOnly", cookie).as_str(),
+            );
+        }
+        Mock::given(method("POST"))
+            .and(path(mock_path("auth", "/v1/session/refresh")))
+            .and(header("cookie", cookie_of(token)))
+            .respond_with(response)
+            .mount(mock_server().await)
+            .await;
+    }
+
     // ---- change_password_random (pedido do dono, 27/10/2026; PRO) ------------
 
     // ---- refresh_account_session ---------------------------------------------
@@ -2145,7 +2180,7 @@ mod account_api_http_tests {
     #[tokio::test]
     async fn run_with_session_retry_refreshes_once_and_retries_with_the_new_cookie() {
         mount_csrf("retry-stale", "CSRF-RETRY-STALE").await;
-        mount_signout("retry-stale", Some("retry-fresh"), 200).await;
+        mount_session_refresh("retry-stale", Some("retry-fresh"), 200).await;
         let store = store_with(9012, "retry-stale", "retry-refresh");
 
         let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
@@ -2173,10 +2208,55 @@ mod account_api_http_tests {
         assert_eq!(store.get_all().unwrap()[0].security_token, "retry-fresh");
     }
 
+    /// Fork ve6ga: a session error must never sign the account out of its
+    /// other sessions. Only the quiet refresh is mounted for this cookie; the
+    /// sign-out endpoint answers 404 for it, which would fail the retry.
+    #[tokio::test]
+    async fn run_with_session_retry_never_signs_out_other_sessions() {
+        mount_csrf("retry-quiet", "CSRF-RETRY-QUIET").await;
+        mount_session_refresh("retry-quiet", None, 200).await;
+        let store = store_with(9016, "retry-quiet", "retry-quiet");
+        let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counter = calls.clone();
+
+        let value = run_with_session_retry(&store, 9016, move |_cookie| {
+            let counter = counter.clone();
+            async move {
+                // First try looks like a dead session; the session is fine.
+                if counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
+                    Err("Request failed with status 401".to_string())
+                } else {
+                    Ok(5)
+                }
+            }
+        })
+        .await
+        .unwrap();
+
+        assert_eq!(value, 5);
+        assert_eq!(store.get_all().unwrap()[0].security_token, "retry-quiet");
+    }
+
+    #[tokio::test]
+    async fn run_with_session_retry_reports_relogin_when_the_quiet_refresh_says_401() {
+        mount_csrf("retry-dead", "CSRF-RETRY-DEAD").await;
+        mount_session_refresh("retry-dead", None, 401).await;
+        let store = store_with(9015, "retry-dead", "retry-dead");
+
+        let err = run_with_session_retry(&store, 9015, |_cookie| async move {
+            Err::<(), String>("Request failed with status 401".to_string())
+        })
+        .await
+        .unwrap_err();
+
+        assert_eq!(err, session_relogin_error());
+        assert_eq!(store.get_all().unwrap()[0].security_token, "retry-dead");
+    }
+
     #[tokio::test]
     async fn run_with_session_retry_reports_relogin_when_the_retry_also_fails() {
         mount_csrf("retry-doomed", "CSRF-RETRY-DOOMED").await;
-        mount_signout("retry-doomed", Some("retry-doomed-2"), 200).await;
+        mount_session_refresh("retry-doomed", Some("retry-doomed-2"), 200).await;
         let store = store_with(9013, "retry-doomed", "retry-doomed");
         let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let counter = calls.clone();
@@ -2202,7 +2282,7 @@ mod account_api_http_tests {
     #[tokio::test]
     async fn run_with_session_retry_reports_relogin_when_the_refresh_itself_is_unauthorized() {
         mount_csrf("retry-refresh-401", "CSRF-RETRY-R401").await;
-        mount_signout("retry-refresh-401", None, 401).await;
+        mount_session_refresh("retry-refresh-401", None, 401).await;
         let store = store_with(9014, "retry-refresh-401", "retry-refresh-401");
 
         let err = run_with_session_retry(&store, 9014, |_cookie| async move {

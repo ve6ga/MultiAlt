@@ -141,7 +141,7 @@ describe("UpdateDialog — release notes from GitHub", () => {
       `${REPO_API_URL}/releases/tags/v0.1.7`,
       `${REPO_API_URL}/compare/${encodeURIComponent("v0.1.6")}...${encodeURIComponent("v0.1.7")}`,
     ]);
-    expect(REPO_API_URL).toBe("https://api.github.com/repos/luanmacea/MultiAlt");
+    expect(REPO_API_URL).toBe("https://api.github.com/repos/ve6ga/MultiAlt");
     for (const call of fetchMock.mock.calls) {
       const init = call[1] as RequestInit;
       expect(init.headers).toEqual({ Accept: "application/vnd.github+json" });
