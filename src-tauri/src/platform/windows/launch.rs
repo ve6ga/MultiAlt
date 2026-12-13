@@ -167,15 +167,50 @@ static CHANNEL_LOOKUP_FAILED_AT: LazyLock<Mutex<HashMap<String, std::time::Insta
 ///
 /// O handler do protocolo só entra como último recurso: nenhuma build de
 /// produção instalada **e** o download falhou (ver `plan_production_build`).
+static USE_FISHSTRAP_DIRECT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Enables or disables launching Roblox directly via Fishstrap.exe (`General.UseFishstrapDirect`).
+pub fn set_use_fishstrap_direct(enabled: bool) {
+    USE_FISHSTRAP_DIRECT.store(enabled, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn use_fishstrap_direct() -> bool {
+    USE_FISHSTRAP_DIRECT.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Locates `%LOCALAPPDATA%\Fishstrap\Fishstrap.exe` when installed.
+pub fn find_fishstrap_exe() -> Option<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA")?;
+    let exe = PathBuf::from(local).join("Fishstrap").join("Fishstrap.exe");
+    exe.is_file().then_some(exe)
+}
+
+fn try_launch_via_fishstrap(url: &str) -> Result<bool, String> {
+    if !use_fishstrap_direct() {
+        return Ok(false);
+    }
+    let Some(fishstrap_exe) = find_fishstrap_exe() else {
+        return Ok(false);
+    };
+    std::process::Command::new(&fishstrap_exe)
+        .arg(url)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map_err(|e| format!("Failed to launch Fishstrap ({}): {}", fishstrap_exe.display(), e))?;
+    Ok(true)
+}
+
 pub async fn launch_url(url: &str) -> Result<(), String> {
-    if let Some(player_exe) = ensure_player_exe_for_channel(PRODUCTION_CHANNEL).await {
+    if try_launch_via_fishstrap(url)? {
+        Ok(())
+    } else if let Some(player_exe) = ensure_player_exe_for_channel(PRODUCTION_CHANNEL).await {
         std::process::Command::new(&player_exe)
             .arg(url)
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| format!("Failed to launch {}: {}", player_exe.display(), e))?;
         return Ok(());
-    }
+    } else {
 
     // Último recurso: nenhuma build de produção instalada e o download falhou.
     // O handler do protocolo abre a URL (e o instalador do Roblox pode
@@ -185,7 +220,8 @@ pub async fn launch_url(url: &str) -> Result<(), String> {
         .arg(url)
         .creation_flags(CREATE_NO_WINDOW).spawn()
         .map_err(|e| format!("Failed to launch: {}", e))?;
-    Ok(())
+        Ok(())
+    }
 }
 
 /// Pasta usada pelo *old join* (`RobloxPlayerBeta.exe --app -t -j`), que não

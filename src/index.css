@@ -18770,3 +18770,76 @@ div.fr-card:focus-visible {
   transform: translateX(3px);
 }
 
+
+/* ==========================================================================
+ * ve6ga/MultiAlt — Clean Obsidian Redesign (flat, crisp, zero gamer gradients)
+ * ========================================================================== */
+:root,
+:root[data-edition="free"],
+:root[data-edition="pro"] {
+  /* Neutral obsidian surfaces */
+  --titlebar-bg: #09090b !important;
+  --forms-bg: #09090b !important;
+  --accounts-bg: #0c0c0f !important;
+  --accounts-fg: #f4f4f5 !important;
+  --labels-fg: #8e8e98 !important;
+  --buttons-bg: #18181d !important;
+  --textboxes-bg: #111115 !important;
+
+  --surface-frame: #09090b !important;
+  --surface-ground: #09090b !important;
+  --surface-sidebar: #0c0c0f !important;
+  --surface-card: #121216 !important;
+  --surface-card-top: #15151a !important;
+  --surface-raised: #1a1a20 !important;
+  --surface-elevated: #22222a !important;
+  --surface-well: #0f0f13 !important;
+  --surface-popover: #16161c !important;
+
+  /* Crisp structural hairlines */
+  --hairline: rgba(255, 255, 255, 0.07) !important;
+  --hairline-strong: rgba(255, 255, 255, 0.12) !important;
+
+  /* Clean electric-blue accent, zero blurple/violet gradients or neon glows */
+  --accent-color: #3b82f6 !important;
+  --accent-soft: rgba(59, 130, 246, 0.14) !important;
+  --accent-strong: rgba(59, 130, 246, 0.28) !important;
+  --brand-accent: #3b82f6 !important;
+  --brand-blurple: #3b82f6 !important;
+  --brand-violet: #2563eb !important;
+  --brand-gradient: #3b82f6 !important;
+  --brand-sheen: none !important;
+  --brand-edge: #3b82f6 !important;
+  --brand-wash: rgba(59, 130, 246, 0.14) !important;
+  --brand-halo: 0 0 0 !important;
+  --brand-glow: 0 1px 2px rgba(0, 0, 0, 0.45) !important;
+  --brand-tint: rgba(59, 130, 246, 0.15) !important;
+  --brand-tint-hover: rgba(59, 130, 246, 0.24) !important;
+  --brand-row-wash: rgba(59, 130, 246, 0.12) !important;
+
+  /* Flat, clean card & bar fills — no aurora washes */
+  --bar-fill: #0c0c0f !important;
+  --card-fill: #121216 !important;
+  --card-fill-ingame: rgba(16, 185, 129, 0.08) !important;
+  --card-fill-selected: rgba(59, 130, 246, 0.12) !important;
+  --progress-fill: #3b82f6 !important;
+  --aurora: none !important;
+
+  /* Refined geometry */
+  --round-sm: 6px;
+  --round-md: 8px;
+  --round-lg: 10px;
+}
+
+/* Crisp main shell & cleaner typography */
+body {
+  background-color: #09090b !important;
+  color: #f4f4f5 !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.app-main {
+  background: #09090b !important;
+  background-image: none !important;
+}

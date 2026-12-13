@@ -22,8 +22,8 @@ tauri-build = "2"
 # para as duas edições, ou direto no `full` se for segurada por marcação de
 # scanner; o release-workflow.test.mjs falha se alguma ficar fora do `full`.
 default = ["full"]
-standard = ["avatar-batch", "window-snapshot", "roblox-web"]
-full = ["standard", "nexus", "webserver"]
+standard = ["window-snapshot", "roblox-web", "webserver"]
+full = ["standard"]
 # Só na edição completa.
 nexus = []
 # Só na edição completa.

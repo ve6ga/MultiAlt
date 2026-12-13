@@ -1,32 +1,24 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   LayoutGrid,
-  BellRing,
   CircleHelp,
   Crown,
-  Radio,
   Gamepad2,
   Keyboard,
-  Layers,
-  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
   Server,
   Settings,
-  Shirt,
   Sparkles,
   Star,
-  TerminalSquare,
   Users,
-  UsersRound,
-  WandSparkles,
   type LucideIcon,
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { useStore, type AppPage } from "../../store";
 import { useTr } from "../../i18n/text";
-import { ENABLE_GROUPS, ENABLE_HELP_BUTTON, ENABLE_NEXUS, ENABLE_WEBSERVER } from "../../featureFlags";
+import { ENABLE_HELP_BUTTON, ENABLE_WEBSERVER } from "../../featureFlags";
 import { FullEditionBadge } from "../edition/FullEditionBadge";
 import { Tooltip } from "../ui/Tooltip";
 import { IS_PRO_BUILD } from "../../pro/edition";
@@ -103,32 +95,12 @@ const navGroups = (): NavItemDef[][] => [
   [
     { page: "accounts", label: "Accounts", icon: Users, tour: "nav-accounts" },
     { page: "session", label: "Session", icon: Gamepad2, tour: "nav-session" },
-    // Quantas contas este PC aguenta e com que configurações (docs/features/easy-setup.md).
-    // As duas builds: o diagnóstico é grátis; aplicar tudo com um clique é PRO.
-    { page: "easySetup", label: "Easy setup", icon: WandSparkles },
-    // O que o app fez (launch, Auto Rejoin, Watcher), ao lado do que roda agora.
-    { page: "console", label: "Console", icon: ScrollText },
-    // Página Window management: tamanho e lugar das janelas do Roblox, com o
-    // checkup (docs/features/window-management.md). Na barra o nome é curto —
-    // "Window management" não cabe nos 208 px e saía cortado.
     { page: "windows", label: "Windows", icon: LayoutGrid },
     { page: "afk", label: "AFK Mode", icon: Keyboard, tour: "nav-afk" },
-    // Avisos, status ao vivo e resumo no webhook do usuário (docs/features/webhook.md).
-    { page: "discord", label: "Discord alerts", icon: BellRing, proFeature: "discord_webhook" },
-    // A janela "MultiAlt Live" para transmitir as contas (docs/features/live.md).
-    { page: "live", label: "Live", icon: Radio, proFeature: "live" },
+    { page: "console", label: "Console", icon: ScrollText },
   ],
   [
-    // Avatares grátis (docs/features/avatars.md). Grátis desde 03/12/2026 (dono).
-    { page: "avatars", label: "Avatars", icon: Shirt },
-    // Entrar em grupos com várias contas (docs/features/groups.md). PRO.
-    ...(ENABLE_GROUPS ? [{ page: "groups" as const, label: "Groups", icon: UsersRound, proFeature: "groups" as const }] : []),
-    { page: "scripts", label: "Scripts", icon: TerminalSquare },
-    { page: "theme", label: "Theme", icon: Palette },
-    // Nas duas edições (dono, 03/12/2026): na padrão leva o selo FULL e a página explica e oferece a troca.
-    { page: "nexus", label: "Nexus", icon: Layers, fullEdition: !ENABLE_NEXUS },
-    // A API HTTP local, ao lado do Nexus: setup guiado e depois as opções (dono, 01/12/2026).
-    { page: "webserver", label: "Web Server", icon: Server, fullEdition: !ENABLE_WEBSERVER },
+    { page: "webserver", label: "Agent Server", icon: Server, fullEdition: !ENABLE_WEBSERVER },
     { page: "settings", label: "Settings", icon: Settings, tour: "nav-settings" },
   ],
 ];

@@ -11,7 +11,7 @@ function parseBooleanEnv(raw: EnvValue, fallback: boolean): boolean {
   return fallback;
 }
 
-export const ENABLE_NEXUS = parseBooleanEnv(import.meta.env.VITE_ENABLE_NEXUS, true);
+export const ENABLE_NEXUS = parseBooleanEnv(import.meta.env.VITE_ENABLE_NEXUS, false);
 export const ENABLE_WEBSERVER = parseBooleanEnv(import.meta.env.VITE_ENABLE_WEBSERVER, true);
 
 /**
@@ -20,7 +20,7 @@ export const ENABLE_WEBSERVER = parseBooleanEnv(import.meta.env.VITE_ENABLE_WEBS
  * compila os dois ligados, a padrão os dois desligados — e aí a aba mostra o
  * cartão que leva à edição completa (ver docs/features/avatars.md).
  */
-export const ENABLE_AVATAR_BATCH = parseBooleanEnv(import.meta.env.VITE_ENABLE_AVATAR_BATCH, true);
+export const ENABLE_AVATAR_BATCH = parseBooleanEnv(import.meta.env.VITE_ENABLE_AVATAR_BATCH, false);
 
 /**
  * Gerador de contas **pago** (BloxGen): a aba "Account Generator" do diálogo
@@ -41,7 +41,7 @@ export const ENABLE_AVATAR_BATCH = parseBooleanEnv(import.meta.env.VITE_ENABLE_A
  */
 export const ENABLE_ACCOUNT_GENERATOR = parseBooleanEnv(
   import.meta.env.VITE_ENABLE_ACCOUNT_GENERATOR,
-  false
+  true
 );
 
 /**

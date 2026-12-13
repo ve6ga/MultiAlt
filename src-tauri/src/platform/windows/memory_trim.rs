@@ -1,28 +1,63 @@
-// Teto de memória (commands/memory_ceiling.rs): o único ponto que pede ao
-// Windows para tirar da RAM as páginas que um cliente não está usando agora.
-// Elas vão para o arquivo de paginação e voltam quando o cliente precisar —
-// nada é fechado nem perdido.
-//
-// Só existe com a feature `memory-trim` (nas duas edições, via `standard`): é uma API nativa
-// nova no binário (`K32EmptyWorkingSet`, do kernel32 — a mesma família do
-// `K32GetProcessMemoryInfo` que o Watcher já usa). Sem a feature, a função
-// devolve `false` e o teto fica desligado.
+// OS-level working-set RAM trimming (K32EmptyWorkingSet) and process I/O counters.
+// Pages not currently in use are moved to the Windows pagefile; nothing inside
+// the Roblox process is altered or closed.
 
-// Na build grátis ninguém chama (quem liberava memória no fundo era a
-// otimização que segue o foco, que é PRO; auditoria de 19/11/2026, A-06).
-#[cfg_attr(not(test), allow(dead_code))]
-pub fn trim_working_set(_pid: u32) -> bool {
-    false
+use windows_sys::Win32::System::Threading::{GetProcessIoCounters, IO_COUNTERS};
+
+extern "system" {
+    fn K32EmptyWorkingSet(hprocess: HANDLE) -> i32;
+}
+
+/// Asks Windows to trim unused RAM pages from `pid`'s working set.
+pub fn trim_working_set(pid: u32) -> bool {
+    if pid == 0 {
+        return false;
+    }
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_QUOTA, 0, pid);
+        if handle.is_null() {
+            return false;
+        }
+        let ok = K32EmptyWorkingSet(handle) != 0;
+        CloseHandle(handle);
+        ok
+    }
+}
+
+/// Returns `(read_bytes, write_bytes, other_bytes)` for `pid` via `GetProcessIoCounters`.
+/// Useful for external per-client I/O & network activity telemetry without injection.
+pub fn process_io_counters(pid: u32) -> Option<(u64, u64, u64)> {
+    if pid == 0 {
+        return None;
+    }
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return None;
+        }
+        let mut counters: IO_COUNTERS = std::mem::zeroed();
+        let ok = GetProcessIoCounters(handle, &mut counters) != 0;
+        CloseHandle(handle);
+        if ok {
+            Some((
+                counters.ReadTransferCount,
+                counters.WriteTransferCount,
+                counters.OtherTransferCount,
+            ))
+        } else {
+            None
+        }
+    }
 }
 
 #[cfg(test)]
 mod win_memory_trim_tests {
     use super::*;
 
-    /// PID 0 (o processo ocioso do sistema) nunca é tocado.
+    /// PID 0 (System Idle Process) is never touched.
     #[test]
     fn pid_zero_is_never_trimmed() {
         assert!(!trim_working_set(0));
+        assert!(process_io_counters(0).is_none());
     }
-
 }
