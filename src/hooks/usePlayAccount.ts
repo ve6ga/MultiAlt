@@ -5,7 +5,6 @@ import { decidePlay, type PlayAction } from "../utils/accountStatus";
 import { isPendingInQueue } from "../utils/closedClients";
 import { useAccountLiveState, useLastPlace } from "./useAccountLiveState";
 import { useJoinOnlineWarning as useOnlineJoinPrompt } from "./useJoinOnlineWarning";
-import { resolveRootPlace } from "./useRootPlace";
 
 /**
  * O Play de uma conta na lista (card e linha). O que ele faz sai de
@@ -76,25 +75,13 @@ export function usePlayAccount(userId: number): { action: PlayAction; play: () =
         // Recusa e falha já saem pelo próprio `joinServer` (barra de status, log).
         await store.joinServer(userId, action.target);
         return;
-      case "join": {
-        const root = await resolveRootPlace(action.placeId);
-        if (!root) {
-          chooseGame();
-          return;
-        }
+      case "join":
+      case "choose": {
         if (!(await confirmJoinOnline([userId]))) return;
-        await store.joinServer(userId, { ...action.target, placeId: String(root) });
+        await store.joinServer(userId, { placeId: "0", jobId: "" });
         return;
       }
-      case "choose":
-        chooseGame();
-        return;
     }
-  }
-
-  function chooseGame(): void {
-    store.selectSingle(userId);
-    store.setChooseGameOpen(true);
   }
 
   return { action, play };

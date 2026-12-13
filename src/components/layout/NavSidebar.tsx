@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   LayoutGrid,
-  CircleHelp,
-  Crown,
   Gamepad2,
   Keyboard,
   PanelLeftClose,
@@ -11,21 +9,16 @@ import {
   Server,
   Settings,
   Sparkles,
-  Star,
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { invoke } from "@tauri-apps/api/core";
 import { useStore, type AppPage } from "../../store";
 import { useTr } from "../../i18n/text";
-import { ENABLE_HELP_BUTTON, ENABLE_WEBSERVER } from "../../featureFlags";
+import { ENABLE_WEBSERVER } from "../../featureFlags";
 import { FullEditionBadge } from "../edition/FullEditionBadge";
 import { Tooltip } from "../ui/Tooltip";
-import { IS_PRO_BUILD } from "../../pro/edition";
 import { ProBadge } from "../../pro/ProBadge";
-import { currentLicenseStatus, reloadLicenseStatus, useLicenseWatch } from "../../pro/licenseWatch";
 import type { ProFeatureCode } from "../../pro/catalog";
-import { StarPromptCard, openRepoForStar } from "./StarPromptCard";
 
 /**
  * Barra lateral de navegação. Substitui os botões de ícone da Toolbar, que só
@@ -117,14 +110,12 @@ const FOOTER_ITEMS: NavItemDef[] = [{ page: "changelog", label: "What's new", ic
  * "Plans" (Grátis × PRO) mora no rodapé, logo acima de "What's new" (pedido do
  * dono, 14/11/2026): a ordem das páginas de cima é dele e não muda.
  */
-const PLANS_ITEM: NavItemDef = { page: "plans", label: "Plans", icon: Crown };
 
 /**
  * Sem o PRO ativo, o mesmo lugar vira o convite "Upgrade to PRO", destacado na
  * cor da marca (pedido do dono, 14/11/2026). Com o PRO ativo volta a ser o
  * "Plans" discreto: quem já paga não vê propaganda.
  */
-const UPGRADE_ITEM: NavItemDef = { page: "plans", label: "Upgrade to PRO", icon: Crown, cta: true };
 
 export function NavSidebar() {
   const t = useTr();
@@ -132,13 +123,7 @@ export function NavSidebar() {
   const narrow = useNarrowWindow();
   const [userCollapsed, setUserCollapsed] = useState(readCollapsed);
   const collapsed = userCollapsed || narrow;
-  const license = useLicenseWatch();
-  const proActive = license?.state === "active";
 
-  // O estado da licença sem rede (o backend responde do que tem guardado).
-  useEffect(() => {
-    if (!currentLicenseStatus()) void reloadLicenseStatus();
-  }, []);
 
   const toggleCollapsed = useCallback(() => {
     setUserCollapsed((prev) => {
@@ -297,55 +282,6 @@ export function NavSidebar() {
     );
   }
 
-  const helpLabel = t("Help");
-  const helpButton = (
-    <button
-      type="button"
-      onClick={() => store.openFirstRunWalkthroughFromSettings()}
-      aria-label={t("Help — replay the walkthrough")}
-      className={`group flex items-center rounded-[var(--round-control)] text-[14px] font-medium ${NAV_IDLE} transition-colors outline-none focus-visible:shadow-[var(--focus-ring)] ${
-        collapsed ? "w-10 h-10 justify-center" : "w-full h-9 gap-[11px] px-2.5"
-      }`}
-    >
-      <CircleHelp size={18} strokeWidth={1.8} aria-hidden="true" className={`shrink-0 ${NAV_ICON_IDLE}`} />
-      <span className={collapsed ? "sr-only" : "truncate"}>{helpLabel}</span>
-    </button>
-  );
-
-  // O servidor da comunidade no Discord: abre o convite no navegador. O
-  // endereço mora no backend (`open_discord_invite`).
-  const discordLabel = t("Discord");
-  const discordButton = (
-    <button
-      type="button"
-      onClick={() => void invoke("open_discord_invite").catch(() => {})}
-      aria-label={discordLabel}
-      className={`group flex items-center rounded-[var(--round-control)] text-[14px] font-medium ${NAV_IDLE} transition-colors outline-none focus-visible:shadow-[var(--focus-ring)] ${
-        collapsed ? "w-10 h-10 justify-center" : "w-full h-9 gap-[11px] px-2.5"
-      }`}
-    >
-      <DiscordGlyph />
-      <span className={collapsed ? "sr-only" : "truncate"}>{discordLabel}</span>
-    </button>
-  );
-
-  // Estrela no GitHub: só na versão grátis (pedido do dono, 14/11/2026) — quem
-  // paga já apoiou. Abre o repositório **público** (`open_repo_url`).
-  const starLabel = t("Star on GitHub");
-  const starButton = (
-    <button
-      type="button"
-      onClick={openRepoForStar}
-      aria-label={starLabel}
-      className={`group flex items-center rounded-[var(--round-control)] text-[14px] font-medium ${NAV_IDLE} transition-colors outline-none focus-visible:shadow-[var(--focus-ring)] ${
-        collapsed ? "w-10 h-10 justify-center" : "w-full h-9 gap-[11px] px-2.5"
-      }`}
-    >
-      <Star size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-amber-400" />
-      <span className={collapsed ? "sr-only" : "truncate"}>{starLabel}</span>
-    </button>
-  );
-
   const collapseLabel = collapsed ? t("Expand sidebar") : t("Collapse sidebar");
   const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   const collapseButton = (
@@ -379,46 +315,6 @@ export function NavSidebar() {
       </div>
 
       <div className={`shrink-0 border-t border-[var(--hairline)] pt-2 pb-2.5 ${collapsed ? "px-3" : "px-2.5"}`}>
-        {!IS_PRO_BUILD && !collapsed ? <StarPromptCard /> : null}
-        <ul className="mb-0.5 space-y-0.5">
-          {/* A estrela (e o cartão que a pede) só na versão grátis: quem paga
-              já apoiou. Aponta para o repositório público. */}
-          {!IS_PRO_BUILD ? (
-            <li className={collapsed ? "flex justify-center" : undefined}>
-              {collapsed ? (
-                <Tooltip content={starLabel} side="right" delayMs={200}>
-                  {starButton}
-                </Tooltip>
-              ) : (
-                starButton
-              )}
-            </li>
-          ) : null}
-          <li className={collapsed ? "flex justify-center" : undefined}>
-            {collapsed ? (
-              <Tooltip content={discordLabel} side="right" delayMs={200}>
-                {discordButton}
-              </Tooltip>
-            ) : (
-              discordButton
-            )}
-          </li>
-          {ENABLE_HELP_BUTTON ? (
-            <li className={collapsed ? "flex justify-center" : undefined}>
-              {collapsed ? (
-                <Tooltip content={helpLabel} side="right" delayMs={200}>
-                  {helpButton}
-                </Tooltip>
-              ) : (
-                helpButton
-              )}
-            </li>
-          ) : null}
-        </ul>
-        {/* Última linha: "What's new" ao lado do recolher (pedido do dono,
-            08/10/2026). Recolhida, os dois empilham no centro; janela estreita
-            (que já recolhe sozinha) não tem o botão de recolher. */}
-        <ul data-testid="nav-footer-plans" className={proActive ? undefined : "mb-1"}>{renderItem(proActive ? PLANS_ITEM : UPGRADE_ITEM)}</ul>
         <div
           data-testid="nav-footer-actions"
           className={collapsed ? "flex flex-col items-center gap-1" : "flex items-center gap-1"}

@@ -149,11 +149,11 @@ describe("AccountRow", () => {
     expect(screen.queryByText("roboduck")).not.toBeInTheDocument();
   });
 
-  it("delegates a click to handleSelect", async () => {
+  it("opens Choose Game / Webview on a plain card click", async () => {
     const store = renderRow();
     await userEvent.click(row());
-    expect(store.handleSelect).toHaveBeenCalledTimes(1);
-    expect((store.handleSelect as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe(501);
+    expect(store.selectSingle).toHaveBeenCalledWith(501);
+    expect(store.setChooseGameOpen).toHaveBeenCalledWith(true);
   });
 
   it("selects the row and opens the context menu on right-click when unselected", () => {

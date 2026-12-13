@@ -162,7 +162,7 @@ describe("Arrastar contas — limiar: clique continua sendo clique", () => {
 
     expect(ghost()).toBeNull();
     expect(card(1)).not.toHaveAttribute("data-drag-hidden");
-    expect(store.handleSelect).toHaveBeenCalledWith(1, expect.anything());
+    expect(store.selectSingle).toHaveBeenCalledWith(1); expect(store.setChooseGameOpen).toHaveBeenCalledWith(true);
     expect(store.placeAccounts).not.toHaveBeenCalled();
   });
 

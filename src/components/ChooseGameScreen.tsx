@@ -107,7 +107,7 @@ const launchesPreparing = new Set<number>();
 
 export function resetLaunchesPreparingForTests() {
   launchesPreparing.clear();
-  lastTab = "games";
+  lastTab = "webview";
 }
 
 /**
@@ -116,7 +116,7 @@ export function resetLaunchesPreparingForTests() {
  * 13/11/2026). A primeira é a Games, que tem os favoritos no topo — a aba
  * Favorites saiu no mesmo dia.
  */
-let lastTab: TabId = "games";
+let lastTab: TabId = "webview";
 
 function useLauncher() {
   const store = useStore();
@@ -1034,15 +1034,6 @@ export function ChooseGameScreen() {
    * mãos (colar um link, por exemplo) sem duplicar a lógica que resolve.
    */
   const TABS: { id: TabId; label: string; hint?: string; action?: { label: string; onClick: () => void } }[] = [
-    {
-      id: "games",
-      label: t("Games"),
-      // Clicar no card não lança mais direto (item de usabilidade: era um
-      // duplicado do botão "Join Game" da própria linha, sem nenhum passo no
-      // meio). Os favoritos são a primeira fileira desde que a aba Favorites
-      // saiu (13/11/2026): a dica ensina a pôr um ali e onde moram os VIPs.
-      hint: t("Your favorites come first: star a game to add it, then click a favorite to save VIP server links and hover it to join them. Below, click a game to see its servers, or hover it to play."),
-    },
     {
       id: "recent",
       label: t("Recent"),

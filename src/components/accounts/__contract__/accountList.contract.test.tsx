@@ -280,7 +280,7 @@ describe("AccountRow — inherited interactions", () => {
   it("a click selects through the store with the mouse event", async () => {
     const store = renderList();
     await userEvent.click(row("bob"));
-    expect(store.handleSelect).toHaveBeenCalledWith(2, expect.anything());
+    expect(store.selectSingle).toHaveBeenCalledWith(2); expect(store.setChooseGameOpen).toHaveBeenCalledWith(true);
   });
 
   it("right click on an unselected account selects it alone and opens the menu at the pointer", () => {
