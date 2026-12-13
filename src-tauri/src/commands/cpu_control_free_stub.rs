@@ -24,6 +24,21 @@ pub(crate) fn cpu_control_owns_job(pid: u32) -> bool {
 
 #[cfg(target_os = "windows")]
 pub(crate) async fn cpu_control_tick(app: &tauri::AppHandle) {
+    let tracked = platform::windows::tracker().get_all();
+    if tracked.is_empty() {
+        if let Ok(mut map) = CPU_VIEWS.lock() {
+            if !map.is_empty() {
+                map.clear();
+            }
+        }
+        if let Ok(mut map) = APPLIED_CPU_CAP.lock() {
+            if !map.is_empty() {
+                map.clear();
+            }
+        }
+        return;
+    }
+
     let settings = app.state::<SettingsStore>();
     let cap_pct: u32 = settings
         .get_string("Optimization", "CpuCapPercent")
@@ -31,8 +46,6 @@ pub(crate) async fn cpu_control_tick(app: &tauri::AppHandle) {
         .parse()
         .unwrap_or(0);
     let desired = if cap_pct == 0 || cap_pct >= 100 { None } else { Some(cap_pct) };
-
-    let tracked = platform::windows::tracker().get_all();
     let mut alive_pids = std::collections::HashSet::with_capacity(tracked.len());
     let mut next_views = std::collections::HashMap::with_capacity(tracked.len());
 

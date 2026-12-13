@@ -27,6 +27,21 @@ pub(crate) fn client_memory_was_trimmed(user_id: i64) -> bool {
 
 #[cfg(target_os = "windows")]
 pub(crate) async fn memory_ceiling_tick(app: &tauri::AppHandle) {
+    let tracked = platform::windows::tracker().get_all();
+    if tracked.is_empty() {
+        if let Ok(mut map) = MEMORY_VIEWS.lock() {
+            if !map.is_empty() {
+                map.clear();
+            }
+        }
+        if let Ok(mut map) = LAST_TRIM_BY_PID.lock() {
+            if !map.is_empty() {
+                map.clear();
+            }
+        }
+        return;
+    }
+
     let settings = app.state::<SettingsStore>();
     let ceiling_mb: u64 = settings
         .get_string("Optimization", "MemoryCeilingMb")
@@ -34,8 +49,6 @@ pub(crate) async fn memory_ceiling_tick(app: &tauri::AppHandle) {
         .parse()
         .unwrap_or(0);
     let limit_mb = (ceiling_mb > 0).then_some(ceiling_mb);
-
-    let tracked = platform::windows::tracker().get_all();
     let now_ms = chrono::Utc::now().timestamp_millis();
 
     let mut next_views = std::collections::HashMap::with_capacity(tracked.len());

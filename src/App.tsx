@@ -44,13 +44,13 @@ import { ContextMenu } from "./components/menus/ContextMenu";
 import { ScreenTourHost } from "./components/tour/ScreenTour";
 import { startGameListsSync } from "./components/server-list/gameListsSync";
 
-import { SessionPage } from "./components/pages/SessionPage";
-import { ConsolePage } from "./components/pages/ConsolePage";
-import { WindowManagementPage } from "./components/pages/WindowManagementPage";
-import { AfkPage } from "./components/pages/AfkPage";
-import { WebServerPage } from "./components/pages/WebServerPage";
-import { SettingsPage } from "./components/pages/SettingsPage";
-import { ChangelogPage } from "./components/pages/ChangelogPage";
+const SessionPage = lazy(() => import("./components/pages/SessionPage").then((m) => ({ default: m.SessionPage })));
+const ConsolePage = lazy(() => import("./components/pages/ConsolePage").then((m) => ({ default: m.ConsolePage })));
+const WindowManagementPage = lazy(() => import("./components/pages/WindowManagementPage").then((m) => ({ default: m.WindowManagementPage })));
+const AfkPage = lazy(() => import("./components/pages/AfkPage").then((m) => ({ default: m.AfkPage })));
+const WebServerPage = lazy(() => import("./components/pages/WebServerPage").then((m) => ({ default: m.WebServerPage })));
+const SettingsPage = lazy(() => import("./components/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const ChangelogPage = lazy(() => import("./components/pages/ChangelogPage").then((m) => ({ default: m.ChangelogPage })));
 
 import { ServerListDialog } from "./components/server-list/ServerListDialog";
 import { ImportDialog } from "./components/dialogs/ImportDialog";
@@ -330,17 +330,21 @@ function AppShell() {
             ) : null}
             {onAccounts && !store.chooseGameOpen && store.selectedIds.size > 0 ? <BottomActionBar /> : null}
 
-            <SessionPage {...pageProps("session")} />
-            <ConsolePage {...pageProps("console")} />
-            <WindowManagementPage {...pageProps("windows")} />
-            <AfkPage {...pageProps("afk")} />
-            <WebServerPage {...pageProps("webserver")} />
-            <SettingsPage
-              {...pageProps("settings")}
-              onSettingsChanged={store.reloadSettings}
-              onRequestEncryptionSetup={store.openEncryptionSetupFromSettings}
-            />
-            <ChangelogPage {...pageProps("changelog")} />
+            <Suspense fallback={null}>
+              {store.activePage === "session" ? <SessionPage {...pageProps("session")} /> : null}
+              {store.activePage === "console" ? <ConsolePage {...pageProps("console")} /> : null}
+              {store.activePage === "windows" ? <WindowManagementPage {...pageProps("windows")} /> : null}
+              {store.activePage === "afk" ? <AfkPage {...pageProps("afk")} /> : null}
+              {store.activePage === "webserver" ? <WebServerPage {...pageProps("webserver")} /> : null}
+              {store.activePage === "settings" ? (
+                <SettingsPage
+                  {...pageProps("settings")}
+                  onSettingsChanged={store.reloadSettings}
+                  onRequestEncryptionSetup={store.openEncryptionSetupFromSettings}
+                />
+              ) : null}
+              {store.activePage === "changelog" ? <ChangelogPage {...pageProps("changelog")} /> : null}
+            </Suspense>
           </main>
         </div>
 

@@ -1,30 +1,11 @@
-// Bootstrap da tradução. O texto em inglês é a própria chave: sem aninhamento e
-// sem namespace na chave, então "." e ":" valem como letras comuns. Os catálogos
-// vão embutidos no bundle, por isso não há carregamento assíncrono nem Suspense.
+// Lazy-loaded i18n bootstrap: English keys are the strings themselves (plus the
+// 20 short code->label overrides below), so startup loads <1 KB instead of
+// ~10.5 MB of all 20 locale JSONs. Any other language loads on demand via dynamic
+// import() the moment i18next.changeLanguage(lang) is called.
 import i18next, { type Resource } from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import english from "../locales/en/common.json";
-import german from "../locales/de/common.json";
-import portuguese from "../locales/pt/common.json";
-import spanish from "../locales/es/common.json";
-import french from "../locales/fr/common.json";
-import russian from "../locales/ru/common.json";
-import turkish from "../locales/tr/common.json";
-import indonesian from "../locales/id/common.json";
-import arabic from "../locales/ar/common.json";
-import chinese from "../locales/zh/common.json";
-import japanese from "../locales/ja/common.json";
-import korean from "../locales/ko/common.json";
-import italian from "../locales/it/common.json";
-import polish from "../locales/pl/common.json";
-import ukrainian from "../locales/uk/common.json";
-import vietnamese from "../locales/vi/common.json";
-import thai from "../locales/th/common.json";
-import hindi from "../locales/hi/common.json";
-import filipino from "../locales/fil/common.json";
-import traditionalChinese from "../locales/zh-TW/common.json";
-import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, applyDocumentLanguage, type SupportedLanguage } from "./languages";
+import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, applyDocumentLanguage, normalizeLanguage, type SupportedLanguage } from "./languages";
 
 export {
   DEFAULT_LANGUAGE,
@@ -38,41 +19,73 @@ export {
   type SupportedLanguage,
 } from "./languages";
 
-/**
- * Um catálogo por idioma suportado. Catálogo vazio (`{}`) é idioma ainda sem
- * tradução: tudo cai no inglês pelo `fallbackLng`. O `Record` obriga a ter um
- * arquivo para cada código de `SUPPORTED_LANGUAGES`.
- */
-export const CATALOGS: Record<SupportedLanguage, Record<string, string>> = {
-  en: english,
-  de: german,
-  pt: portuguese,
-  es: spanish,
-  fr: french,
-  ru: russian,
-  tr: turkish,
-  id: indonesian,
-  ar: arabic,
-  zh: chinese,
-  ja: japanese,
-  ko: korean,
-  it: italian,
-  pl: polish,
-  uk: ukrainian,
-  vi: vietnamese,
-  th: thai,
-  hi: hindi,
-  fil: filipino,
-  "zh-TW": traditionalChinese,
+const EN_OVERRIDES: Record<string, string> = {
+  "queued": "Queued",
+  "launching": "Launching",
+  "running": "Running",
+  "restarting": "Restarting",
+  "retry-backoff": "Waiting to retry",
+  "waiting-rejoin": "Waiting for the next rejoin",
+  "disconnected": "Disconnected",
+  "disconnected-running": "Disconnected, client still open",
+  "queued-player": "Main account queued",
+  "running-player": "Main account running",
+  "player-grace": "Main account grace period",
+  "Walkthrough step {{current}} of {{total}}": "Step {{current}}/{{total}}",
+  "avatars.errors.name": "Give the avatar a name (up to 60 characters)",
+  "avatars.errors.required": "An avatar needs a shirt, pants and a body",
+  "avatars.errors.tooMany": "An avatar can have at most 12 items",
+  "avatars.errors.duplicate": "The same item is picked twice",
+  "preset-accounts-all": "All",
+  "preset-accounts-none": "None",
+  "account-dropped": "Dropped",
+  "account-closed": "Closed"
 };
 
-const resources: Resource = Object.fromEntries(
-  SUPPORTED_LANGUAGES.map((lang) => [lang, { translation: CATALOGS[lang] }])
-);
+const LOCALE_LOADERS: Partial<Record<SupportedLanguage, () => Promise<{ default: Record<string, string> }>>> = {
+  de: () => import("../locales/de/common.json"),
+  pt: () => import("../locales/pt/common.json"),
+  es: () => import("../locales/es/common.json"),
+  fr: () => import("../locales/fr/common.json"),
+  ru: () => import("../locales/ru/common.json"),
+  tr: () => import("../locales/tr/common.json"),
+  id: () => import("../locales/id/common.json"),
+  ar: () => import("../locales/ar/common.json"),
+  zh: () => import("../locales/zh/common.json"),
+  ja: () => import("../locales/ja/common.json"),
+  ko: () => import("../locales/ko/common.json"),
+  it: () => import("../locales/it/common.json"),
+  pl: () => import("../locales/pl/common.json"),
+  uk: () => import("../locales/uk/common.json"),
+  vi: () => import("../locales/vi/common.json"),
+  th: () => import("../locales/th/common.json"),
+  hi: () => import("../locales/hi/common.json"),
+  fil: () => import("../locales/fil/common.json"),
+  "zh-TW": () => import("../locales/zh-TW/common.json"),
+};
 
-// `lang`/`dir` do `<html>` seguem o idioma em toda janela que importa este
-// módulo (principal, Live, overlay). Registrado antes do `init` para pegar o
-// idioma inicial também.
+/** Live map of loaded catalogs (starts with only `en` overrides; other languages populate on demand). */
+export const CATALOGS: Record<SupportedLanguage, Record<string, string>> = Object.fromEntries(
+  SUPPORTED_LANGUAGES.map((lang) => [lang, lang === "en" ? EN_OVERRIDES : {}])
+) as Record<SupportedLanguage, Record<string, string>>;
+
+const loadedLanguages = new Set<SupportedLanguage>(["en"]);
+
+/** Lazily loads a locale chunk and registers it with i18next. */
+export async function ensureLanguageLoaded(lang: SupportedLanguage): Promise<void> {
+  if (loadedLanguages.has(lang)) return;
+  const loader = LOCALE_LOADERS[lang];
+  if (!loader) return;
+  const mod = await loader();
+  CATALOGS[lang] = mod.default;
+  i18next.addResourceBundle(lang, "translation", mod.default, true, true);
+  loadedLanguages.add(lang);
+}
+
+const resources: Resource = {
+  en: { translation: EN_OVERRIDES },
+};
+
 i18next.on("languageChanged", (lng) => applyDocumentLanguage(lng));
 
 void i18next.use(initReactI18next).init({
@@ -89,5 +102,13 @@ void i18next.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   react: { useSuspense: false },
 });
+
+// Wrap changeLanguage so every existing caller transparently loads the locale chunk first.
+const rawChangeLanguage = i18next.changeLanguage.bind(i18next);
+i18next.changeLanguage = (async (lng?: string, callback?: Parameters<typeof rawChangeLanguage>[1]) => {
+  const target = normalizeLanguage(lng);
+  await ensureLanguageLoaded(target);
+  return rawChangeLanguage(target, callback);
+}) as typeof i18next.changeLanguage;
 
 export default i18next;
