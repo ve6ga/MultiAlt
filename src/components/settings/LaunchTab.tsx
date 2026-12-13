@@ -223,7 +223,13 @@ export function LaunchTab({ s }: { s: UseSettingsReturn }) {
         <>
           <Divider />
           <SectionLabel>Roblox build</SectionLabel>
-          <BootstrapperBuildSetting s={s} />
+          <Toggle
+          label={t("Launch through Fishstrap")}
+          description={t("Launch Roblox directly via Fishstrap.exe (with its FastFlags, mods, and Discord RPC) instead of vanilla Roblox.")}
+          checked={s.getBool("General", "UseFishstrapDirect")}
+          onChange={(v) => s.setBool("General", "UseFishstrapDirect", v)}
+        />
+        <BootstrapperBuildSetting s={s} />
         </>
       )}
     </SettingsPane>

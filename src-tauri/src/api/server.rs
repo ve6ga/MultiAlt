@@ -10,6 +10,7 @@
 //! - `launch_routes`: `LaunchAccount` and `FollowUser` (kept out of test
 //!   builds: naming them in a test binary pulls in the Tauri runtime).
 
+mod agent_routes;
 mod edit_routes;
 mod gate;
 #[cfg(not(test))]
@@ -104,6 +105,11 @@ fn routes() -> Router<ApiState> {
         ("BlockUser", post(answer!(edit_routes::block_user))),
         ("UnblockUser", post(answer!(edit_routes::unblock_user))),
         ("UnblockEveryone", post(answer!(edit_routes::unblock_everyone))),
+        ("agent/clients", get(answer!(agent_routes::clients))),
+        ("agent/frame", get(answer!(agent_routes::frame))),
+        ("agent/input", post(answer!(agent_routes::input, String))),
+        ("agent/logs", get(answer!(agent_routes::logs))),
+        ("agent/launcher", post(answer!(agent_routes::set_launcher))),
     ];
     table
         .into_iter()

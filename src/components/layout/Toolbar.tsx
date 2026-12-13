@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
@@ -16,7 +17,6 @@ import {
   RefreshCw,
   Search,
   Smartphone,
-  UserPlus,
   Wand2,
   X,
 } from "lucide-react";
@@ -25,9 +25,6 @@ import { useEscapeStack } from "../../hooks/useEscapeStack";
 import { useAttentionCount } from "../../hooks/useAccountLiveState";
 import { ENABLE_ACCOUNT_GENERATOR } from "../../featureFlags";
 import { useStore } from "../../store";
-import { IS_PRO_BUILD } from "../../pro/edition";
-import { ProBadge } from "../../pro/ProBadge";
-import { openUpgradeDialog } from "../../pro/upgradeDialogState";
 import { quickAddAccount } from "../../utils/quickAdd";
 import { useAccountListView, type AccountListView } from "../accounts/accountListView";
 import { useTr } from "../../i18n/text";
@@ -62,6 +59,16 @@ export function Toolbar() {
   const attention = useAttentionCount();
   const [view, setView] = useAccountListView();
   const [addOpen, setAddOpen] = useState(false);
+  const [useFishstrap, setUseFishstrap] = useState(false);
+  useEffect(() => {
+    invoke<string>("get_setting", { section: "General", key: "UseFishstrapDirect" })
+      .then((val) => setUseFishstrap(val === "true"))
+      .catch(() => {});
+  }, []);
+  const toggleFishstrap = (next: boolean) => {
+    setUseFishstrap(next);
+    void invoke("set_setting", { section: "General", key: "UseFishstrapDirect", value: next ? "true" : "false" }).catch(() => {});
+  };
   const searchRef = useRef<HTMLInputElement>(null);
   const addWrapRef = useRef<HTMLDivElement>(null);
 
@@ -108,10 +115,6 @@ export function Toolbar() {
     await quickAddAccount(text, store);
   };
 
-  const openCreator = () => {
-    if (IS_PRO_BUILD) store.openGeneratorDialog("signup");
-    else openUpgradeDialog("account_creator");
-  };
 
   const importEntries: AddEntry[] = [
     { key: "cookie", label: t("Import Cookie"), icon: <FileIcon size={14} />, run: () => openImport("cookie") },
@@ -135,18 +138,7 @@ export function Toolbar() {
     { key: "userpass", label: t("User:Pass Login"), icon: <KeyRound size={14} />, run: () => openImport("userpass") },
     { key: "quicklogin", label: t("Quick Login"), icon: <Smartphone size={14} />, run: () => store.setQuickLoginOpen(true) },
   ];
-  const newAccountEntries: AddEntry[] = [
-    {
-      key: "create",
-      label: t("Create Accounts"),
-      icon: <UserPlus size={14} />,
-      run: openCreator,
-      badge: <ProBadge feature="account_creator" />,
-      hint: IS_PRO_BUILD
-        ? t("Free — the app fills Roblox's signup form; you solve the CAPTCHA")
-        : t("Create Roblox accounts with the sign-up form filled in for you."),
-    },
-  ];
+  const newAccountEntries: AddEntry[] = [];
   if (ENABLE_ACCOUNT_GENERATOR) {
     newAccountEntries.push({
       key: "generator",
@@ -340,6 +332,30 @@ export function Toolbar() {
             <PanelRight size={15} aria-hidden="true" />
           </Button>
         </Tooltip>
+
+        <div
+          role="group"
+          aria-label="Launcher"
+          data-testid="fishstrap-toggle"
+          className="inline-flex h-8 items-center rounded-lg border border-[var(--hairline-strong)] bg-[var(--surface-well)] p-0.5 text-[12px] font-medium"
+        >
+          <button
+            type="button"
+            aria-pressed={!useFishstrap}
+            onClick={() => toggleFishstrap(false)}
+            className={`h-7 rounded-md px-2.5 transition-colors ${!useFishstrap ? "bg-[var(--surface-elevated)] text-[var(--panel-fg)] shadow-xs" : "text-[var(--panel-muted)] hover:text-[var(--panel-fg)]"}`}
+          >
+            Roblox
+          </button>
+          <button
+            type="button"
+            aria-pressed={useFishstrap}
+            onClick={() => toggleFishstrap(true)}
+            className={`h-7 rounded-md px-2.5 transition-colors ${useFishstrap ? "bg-[var(--brand-accent)] text-white shadow-xs" : "text-[var(--panel-muted)] hover:text-[var(--panel-fg)]"}`}
+          >
+            Fishstrap
+          </button>
+        </div>
 
         <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-[var(--hairline-strong)]" />
 

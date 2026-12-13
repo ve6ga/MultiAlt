@@ -12,10 +12,8 @@ import { useInactivityLock } from "./hooks/useInactivityLock";
 import { useMouseNavigation } from "./hooks/useMouseNavigation";
 import { useTrayPresetLaunch } from "./hooks/useTrayPresetLaunch";
 import { useUpdateHandoffToast } from "./hooks/useUpdateHandoffToast";
-import { ENABLE_NEXUS, ENABLE_WEBSERVER } from "./featureFlags";
 import { IS_PRO_BUILD } from "./pro/edition";
 import { PRO_COMPILED } from "./pro/compiledEdition";
-import { ProPage } from "./pro/ProPage";
 import { usePlansNavigation } from "./pro/usePlansNavigation";
 import { inactivityLockActive, normalizeLockMinutes } from "./utils/inactivityLock";
 import { isMultiRobloxCloseProcessError } from "./utils/robloxErrors";
@@ -39,9 +37,6 @@ import { UnsavedAccountsNotice } from "./components/layout/UnsavedAccountsNotice
 import { RescueFileReminder } from "./components/layout/RescueFileReminder";
 import { SafeModeBanner } from "./components/layout/SafeModeBanner";
 import { UpdateBanner } from "./components/layout/UpdateBanner";
-import { LoyaltyStreakBanner } from "./components/layout/LoyaltyStreakBanner";
-import { AnnouncementBanner } from "./components/layout/AnnouncementBanner";
-import { LicenseEndedNotice } from "./components/layout/LicenseEndedNotice";
 import { AccountList } from "./components/accounts/AccountList";
 import { DetailSidebar } from "./components/accounts/DetailSidebar";
 import { ChooseGameScreen } from "./components/ChooseGameScreen";
@@ -49,20 +44,13 @@ import { ContextMenu } from "./components/menus/ContextMenu";
 import { ScreenTourHost } from "./components/tour/ScreenTour";
 import { startGameListsSync } from "./components/server-list/gameListsSync";
 
-import { SessionPage } from "./components/pages/SessionPage";
-import { EasySetupPage } from "./components/pages/EasySetupPage";
-import { ConsolePage } from "./components/pages/ConsolePage";
-import { WindowManagementPage } from "./components/pages/WindowManagementPage";
-import { AfkPage } from "./components/pages/AfkPage";
-import { AvatarsPage } from "./components/pages/AvatarsPage";
-import { ScriptsPage } from "./components/pages/ScriptsPage";
-import { ThemePage } from "./components/pages/ThemePage";
-import { NexusPage } from "./components/pages/NexusPage";
-import { WebServerPage } from "./components/pages/WebServerPage";
-import { FullEditionPage } from "./components/edition/FullEditionPage";
-import { SettingsPage } from "./components/pages/SettingsPage";
-import { ChangelogPage } from "./components/pages/ChangelogPage";
-import { PlansPage } from "./components/pages/PlansPage";
+const SessionPage = lazy(() => import("./components/pages/SessionPage").then((m) => ({ default: m.SessionPage })));
+const ConsolePage = lazy(() => import("./components/pages/ConsolePage").then((m) => ({ default: m.ConsolePage })));
+const WindowManagementPage = lazy(() => import("./components/pages/WindowManagementPage").then((m) => ({ default: m.WindowManagementPage })));
+const AfkPage = lazy(() => import("./components/pages/AfkPage").then((m) => ({ default: m.AfkPage })));
+const WebServerPage = lazy(() => import("./components/pages/WebServerPage").then((m) => ({ default: m.WebServerPage })));
+const SettingsPage = lazy(() => import("./components/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const ChangelogPage = lazy(() => import("./components/pages/ChangelogPage").then((m) => ({ default: m.ChangelogPage })));
 
 import { ServerListDialog } from "./components/server-list/ServerListDialog";
 import { ImportDialog } from "./components/dialogs/ImportDialog";
@@ -95,9 +83,6 @@ function proOnly<P extends object>(load: () => Promise<ComponentType<P>>): Compo
   return lazy(() => load().then((component) => ({ default: component }))) as unknown as ComponentType<P>;
 }
 
-const DiscordPagePro = proOnly(() => Promise.resolve({} as Record<string, import("react").ComponentType<any> & ((...args: any[]) => any) & Record<string, any>>).then((m) => m.DiscordPage));
-const LivePagePro = proOnly(() => Promise.resolve({} as Record<string, import("react").ComponentType<any> & ((...args: any[]) => any) & Record<string, any>>).then((m) => m.LivePage));
-const GroupsPagePro = proOnly(() => Promise.resolve({} as Record<string, import("react").ComponentType<any> & ((...args: any[]) => any) & Record<string, any>>).then((m) => m.GroupsPage));
 const BulkCredentialsDialogPro = proOnly(() =>
   Promise.resolve({} as Record<string, import("react").ComponentType<any> & ((...args: any[]) => any) & Record<string, any>>).then((m) => m.BulkCredentialsDialog)
 );
@@ -315,9 +300,7 @@ function AppShell() {
         <VaultKeyBanner />
         <UnsavedAccountsNotice />
         <RescueFileReminder />
-        <LoyaltyStreakBanner />
-        <LicenseEndedNotice />
-        <AnnouncementBanner visible={onAccounts} />
+
         {LicenseFreeModeBannerPro ? (
           <Lazy>
             <LicenseFreeModeBannerPro />
@@ -347,30 +330,21 @@ function AppShell() {
             ) : null}
             {onAccounts && !store.chooseGameOpen && store.selectedIds.size > 0 ? <BottomActionBar /> : null}
 
-            <SessionPage {...pageProps("session")} />
-            <EasySetupPage {...pageProps("easySetup")} />
-            <ConsolePage {...pageProps("console")} />
-            <WindowManagementPage {...pageProps("windows")} />
-            <AfkPage {...pageProps("afk")} />
-            <ProPage Page={DiscordPagePro} feature="discord_webhook" {...pageProps("discord")} />
-            <ProPage Page={LivePagePro} feature="live" {...pageProps("live")} />
-            <AvatarsPage {...pageProps("avatars")} />
-            <ProPage Page={GroupsPagePro} feature="groups" {...pageProps("groups")} />
-            <ScriptsPage {...pageProps("scripts")} />
-            <ThemePage {...pageProps("theme")} />
-            {ENABLE_NEXUS ? <NexusPage {...pageProps("nexus")} /> : <FullEditionPage feature="nexus" {...pageProps("nexus")} />}
-            {ENABLE_WEBSERVER ? (
-              <WebServerPage {...pageProps("webserver")} />
-            ) : (
-              <FullEditionPage feature="webserver" {...pageProps("webserver")} />
-            )}
-            <SettingsPage
-              {...pageProps("settings")}
-              onSettingsChanged={store.reloadSettings}
-              onRequestEncryptionSetup={store.openEncryptionSetupFromSettings}
-            />
-            <ChangelogPage {...pageProps("changelog")} />
-            <PlansPage {...pageProps("plans")} />
+            <Suspense fallback={null}>
+              {store.activePage === "session" ? <SessionPage {...pageProps("session")} /> : null}
+              {store.activePage === "console" ? <ConsolePage {...pageProps("console")} /> : null}
+              {store.activePage === "windows" ? <WindowManagementPage {...pageProps("windows")} /> : null}
+              {store.activePage === "afk" ? <AfkPage {...pageProps("afk")} /> : null}
+              {store.activePage === "webserver" ? <WebServerPage {...pageProps("webserver")} /> : null}
+              {store.activePage === "settings" ? (
+                <SettingsPage
+                  {...pageProps("settings")}
+                  onSettingsChanged={store.reloadSettings}
+                  onRequestEncryptionSetup={store.openEncryptionSetupFromSettings}
+                />
+              ) : null}
+              {store.activePage === "changelog" ? <ChangelogPage {...pageProps("changelog")} /> : null}
+            </Suspense>
           </main>
         </div>
 

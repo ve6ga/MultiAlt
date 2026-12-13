@@ -78,10 +78,9 @@ pub fn get_window_position(hwnd: HWND) -> Option<(i32, i32, i32, i32)> {
     Some((rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top))
 }
 
-#[cfg(test)]
 #[allow(dead_code)]
 pub fn set_window_position(hwnd: HWND, x: i32, y: i32, width: i32, height: i32) -> bool {
-    unsafe { MoveWindow(hwnd, x, y, width, height, 1) != 0 }
+    unsafe { windows_sys::Win32::UI::WindowsAndMessaging::MoveWindow(hwnd, x, y, width, height, 1) != 0 }
 }
 
 /// Minimiza a janela; devolve o que o Windows respondeu. Janela nula: `false`.

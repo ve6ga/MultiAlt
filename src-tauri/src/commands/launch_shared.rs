@@ -1684,6 +1684,7 @@ pub(crate) fn apply_roblox_build_source(settings: &SettingsStore) {
     let read = |key: &str| settings.get("General", key).ok().flatten().unwrap_or_default();
     let local = std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from);
     let roaming = std::env::var_os("APPDATA").map(std::path::PathBuf::from);
+    platform::windows::set_use_fishstrap_direct(settings.get_bool("General", "UseFishstrapDirect"));
     platform::windows::set_bootstrapper_source(platform::windows::bootstrapper_versions_dir(
         &read("RobloxBuildSource"),
         &read("RobloxBuildSourcePath"),

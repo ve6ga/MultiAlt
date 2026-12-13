@@ -27,7 +27,17 @@ const DEFAULT_PORT = 7963;
  * (auditoria B1, 01/12/2026). Agrupadas pelo interruptor que as libera; `Account` é o username ou o user ID.
  */
 const ROUTES: Array<{ group: "always" | "none" | (typeof PERMISSIONS)[number]; routes: string[] }> = [
-  { group: "always", routes: ["GET Running"] },
+  {
+    group: "always",
+    routes: [
+      "GET Running",
+      "GET agent/clients",
+      "GET agent/frame?Account=",
+      "POST agent/input?Account= (JSON: key|click|focus|move|trim_memory|cpu_cap|close)",
+      "GET agent/logs?Lines=80",
+      "POST agent/launcher?Fishstrap=true|false",
+    ],
+  },
   {
     group: "AllowGetAccounts",
     routes: [

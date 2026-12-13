@@ -1,16 +1,15 @@
+import { Toggle } from "../ui/Toggle";
+import { NumberField } from "../ui/NumberField";
 import { useEffect, useMemo, useState } from "react";
 import { SectionLabel } from "../ui/SectionLabel";
 import { useTr } from "../../i18n/text";
 import { type UseSettingsReturn } from "../../hooks/useSettings";
 import { useStore } from "../../store";
 import { Divider } from "../ui/Divider";
-import { IS_PRO_BUILD } from "../../pro/edition";
-import { ProLockedSetting } from "../../pro/ProLockedSetting";
 import { MovedToWindowManagement } from "../window-management/MovedToWindowManagement";
 import { SettingsChip, SettingsPane } from "./settingsLayout";
 import { type OptimizationProfileId, type ProfileOption } from "./optimization/profileKeys";
 import { OptimizationProfileSection, OptimizationProfilesControls } from "./optimization/OptimizationProfiles";
-type WhileYouPlaySection = any; const WhileYouPlaySection: any = undefined;
 
 // A lista oficial do Roblox e os padrões prontos moram em utils/fastFlagPresets.ts.
 export { WINDOWS_FASTFLAG_ALLOWLIST } from "../../utils/fastFlagPresets";
@@ -61,7 +60,7 @@ export function OptimizationTab({ s }: { s: UseSettingsReturn }) {
           (13/11/2026): na build grátis, as mesmas opções no lugar, travadas. */}
       {isWindows ? (
         <>
-          {IS_PRO_BUILD ? <WhileYouPlaySection s={s} /> : <WhileYouPlayLocked />}
+          <ResourceLimitsSection s={s} />
           <Divider />
         </>
       ) : null}
@@ -88,40 +87,40 @@ export function OptimizationTab({ s }: { s: UseSettingsReturn }) {
  * nada da função. As opções seguem as mesmas condições da tela PRO (volume ao
  * vivo e teto de memória dependem do binário).
  */
-function WhileYouPlayLocked() {
+function ResourceLimitsSection({ s }: { s: UseSettingsReturn }) {
   const t = useTr();
-  const capabilities = useStore().platformCapabilities;
-  const liveAudio = capabilities?.supportsLiveAudio === true;
+  const memCeiling = Number(s.get("Optimization", "MemoryCeilingMb", "0")) || 0;
+  const cpuCap = Number(s.get("Optimization", "CpuCapPercent", "0")) || 0;
   return (
     <>
-      <SectionLabel aside={<SettingsChip tone="ok">{t("Applies right away")}</SettingsChip>}>{t("While you play")}</SectionLabel>
-      <ProLockedSetting
-        feature="background_windows"
-        testId="pro-locked-setting-free-background-memory"
-        label="Free memory from the windows you're not using"
-        description="When you leave a Roblox window, it gives back to Windows the memory it isn't using. Every window keeps running normally. Only windows opened by MultiAlt; a new one gets 35 s to load first."
-      />
-      {liveAudio ? (
-        <ProLockedSetting
-          feature="background_windows"
-          testId="pro-locked-setting-mute-background"
-          label="Mute the Roblox windows you're not using"
-          description="Only the window you're playing makes sound. Only windows opened by MultiAlt; turning this off unmutes them."
-        />
-      ) : null}
-      <ProLockedSetting
-        feature="memory_limit"
-        testId="pro-locked-setting-memory-limit"
-        control="field"
+      <SectionLabel aside={<SettingsChip tone="ok">{t("Applies right away")}</SettingsChip>}>
+        {t("OS Resource Limits")}
+      </SectionLabel>
+      <NumberField
+        label={t("Per-client RAM ceiling")}
+        description={t("Trims unused RAM pages (K32EmptyWorkingSet) whenever a tracked Roblox client exceeds this limit. Set 0 to monitor only.")}
+        value={memCeiling}
+        min={0}
+        max={32768}
+        step={128}
         suffix="MB"
-        label="Memory limit per client"
-        description="Measured like the Memory column in Task Manager. Above it, MultiAlt asks Windows to free the client's memory; after that it stays lower until the game needs it again. It asks again at most every 5 minutes, only if the client climbs back over. 0 = no limit. Each account can have its own on the Session page."
+        onChange={(v) => void s.set("Optimization", "MemoryCeilingMb", String(Math.max(0, Math.round(v))))}
       />
-      <ProLockedSetting
-        feature="memory_limit"
-        testId="pro-locked-setting-close-over-limit"
-        label="Close a client that stays over its limit"
-        description="If a client is still over its limit a minute after MultiAlt freed its memory, it is closed. Only that client, only windows MultiAlt opened. Off: MultiAlt only frees memory and never closes."
+      <NumberField
+        label={t("Per-client CPU cap")}
+        description={t("Applies a Windows Job Object hard CPU rate cap to every tracked Roblox client. Set 0 for uncapped.")}
+        value={cpuCap}
+        min={0}
+        max={100}
+        step={5}
+        suffix="%"
+        onChange={(v) => void s.set("Optimization", "CpuCapPercent", String(Math.min(100, Math.max(0, Math.round(v)))))}
+      />
+      <Toggle
+        label={t("Free memory from background windows")}
+        description={t("Automatically trims unused RAM on Roblox windows you are not currently focused on.")}
+        checked={s.getBool("Optimization", "FollowFocus")}
+        onChange={(v) => s.setBool("Optimization", "FollowFocus", v)}
       />
     </>
   );
