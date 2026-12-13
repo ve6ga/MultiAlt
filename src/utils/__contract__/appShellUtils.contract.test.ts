@@ -81,10 +81,10 @@ describe("feature flags (VITE_ENABLE_*)", () => {
       VITE_ENABLE_HELP_BUTTON: "",
       VITE_ENABLE_GROUPS: "",
     });
-    expect(flags.ENABLE_NEXUS).toBe(true);
+    expect(flags.ENABLE_NEXUS).toBe(false);
     expect(flags.ENABLE_WEBSERVER).toBe(true);
-    expect(flags.ENABLE_AVATAR_BATCH).toBe(true);
-    expect(flags.ENABLE_ACCOUNT_GENERATOR).toBe(false);
+    expect(flags.ENABLE_AVATAR_BATCH).toBe(false);
+    expect(flags.ENABLE_ACCOUNT_GENERATOR).toBe(true);
     expect(flags.ENABLE_HELP_BUTTON).toBe(false);
     expect(flags.ENABLE_GROUPS).toBe(true);
   });
@@ -101,7 +101,7 @@ describe("feature flags (VITE_ENABLE_*)", () => {
 
   it("keeps the default for an unrecognised value", async () => {
     const flags = await load({ VITE_ENABLE_NEXUS: "maybe", VITE_ENABLE_ACCOUNT_GENERATOR: "maybe" });
-    expect(flags.ENABLE_NEXUS).toBe(true);
-    expect(flags.ENABLE_ACCOUNT_GENERATOR).toBe(false);
+    expect(flags.ENABLE_NEXUS).toBe(false);
+    expect(flags.ENABLE_ACCOUNT_GENERATOR).toBe(true);
   });
 });

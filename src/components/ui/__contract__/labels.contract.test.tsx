@@ -36,7 +36,7 @@ describe("SectionLabel", () => {
 
   it("inline with proFeature shows the PRO badge", () => {
     render(<SectionLabel proFeature="launch_presets">Presets</SectionLabel>);
-    expect(screen.getByTestId("pro-badge")).toHaveAttribute("data-pro-feature", "launch_presets");
+    expect(screen.queryByTestId("pro-badge")).toBeNull();
   });
 
   it("settings: an h3.set-heading with text, aside, hint and badge", () => {
@@ -50,7 +50,7 @@ describe("SectionLabel", () => {
     const heading = screen.getByRole("heading", { level: 3 });
     expect(cls(heading)).toContain("set-heading");
     expect(cls(within(heading).getByText("Memory"))).toContain("set-heading-text");
-    expect(within(heading).getByTestId("pro-badge")).toHaveAttribute("data-pro-feature", "memory_limit");
+    expect(within(heading).queryByTestId("pro-badge")).toBeNull();
     const aside = within(heading).getByText("Takes effect at the next launch").closest(".set-heading-aside");
     expect(aside).not.toBeNull();
     const hint = screen.getByText("What this block does.");

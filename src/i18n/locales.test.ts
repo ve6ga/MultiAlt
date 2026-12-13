@@ -5,7 +5,14 @@ import enJson from "../locales/en/common.json";
 import ptCommon from "../locales/pt/common.json";
 import esCommon from "../locales/es/common.json";
 import { toneFromMessage } from "../utils/toastTone";
-import { CATALOGS } from "./index";
+import fs from "node:fs";
+import path from "node:path";
+const CATALOGS: Record<string, Record<string, string>> = Object.fromEntries(
+  SUPPORTED_LANGUAGES.map((l) => [
+    l,
+    JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "src/locales", l, "common.json"), "utf-8")),
+  ])
+);
 import { SUPPORTED_LANGUAGES } from "./languages";
 import partialCatalogsJson from "../../scripts/i18n/partial-catalogs.json";
 

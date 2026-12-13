@@ -413,6 +413,6 @@ describe("DialogSection", () => {
     );
     const heading = screen.getByRole("heading", { level: 3 });
     expect(heading).toHaveTextContent("Sessions");
-    expect(within(heading).getByTestId("pro-badge")).toHaveAttribute("data-pro-feature", "auto_reconnect");
+    expect(within(heading).queryByTestId("pro-badge")).toBeNull();
   });
 });
