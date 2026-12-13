@@ -86,6 +86,11 @@ pub fn build_launch_url(
         .duration_since(UNIX_EPOCH)
         .map(|elapsed| elapsed.as_millis())
         .unwrap_or_default();
+    if place_id <= 0 && !follow_user && !join_vip {
+        return format!(
+            "roblox-player:1+launchmode:app+gameinfo:{ticket}+launchtime:{launch_time_ms}+browsertrackerid:{browser_tracker_id}+robloxLocale:en_us+gameLocale:en_us+channel:"
+        );
+    }
     format!(
         "roblox-player:1+launchmode:play+gameinfo:{ticket}+launchtime:{launch_time_ms}+placelauncherurl:{}+browsertrackerid:{browser_tracker_id}+robloxLocale:en_us+gameLocale:en_us+channel:+LaunchExp:InApp",
         urlencoding::encode(&destination)

@@ -18843,3 +18843,13 @@ body {
   background: #09090b !important;
   background-image: none !important;
 }
+
+/* Card body hover: highlight subtle grey only when NOT hovering checkbox, arrows, drag handle, or play button */
+.acct-card {
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.acct-card:hover:not(:has(button:hover, [role="checkbox"]:hover, [data-drag-handle]:hover)) {
+  background: #1c1c23 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}

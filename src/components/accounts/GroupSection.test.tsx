@@ -89,7 +89,8 @@ describe("GroupSection", () => {
     expect(cards).toHaveLength(2);
     expect(cards[0].className).toContain("rounded-xl");
     await userEvent.click(screen.getByText("ann"));
-    expect(store.handleSelect).toHaveBeenCalledWith(11, expect.anything());
+    expect(store.selectSingle).toHaveBeenCalledWith(11);
+    expect(store.setChooseGameOpen).toHaveBeenCalledWith(true);
   });
 
   /**

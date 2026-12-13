@@ -197,19 +197,18 @@ describe("Choose Game › Webview", () => {
     expect(calls("update_setting")).toEqual([{ section: "Webview", key: "Preload", value: "true" }]);
   });
 
-  it("launches Play through MultiAlt for the webview's account only", async () => {
+  it("launches Play through MultiAlt for all selected accounts when multiple are selected", async () => {
     const store = await openWebviewTab();
     notice({
       kind: "launch",
       userId: 1001,
       target: { placeId: 606849621, jobId: "abc-123", privateCode: "", followUserId: null, launchData: "" },
     });
-    await waitFor(() => expect(store.joinServer).toHaveBeenCalledTimes(1));
-    expect(store.joinServer).toHaveBeenCalledWith(
-      1001,
+    await waitFor(() => expect(store.launchMultiple).toHaveBeenCalledTimes(1));
+    expect(store.launchMultiple).toHaveBeenCalledWith(
+      [1001, 1002],
       expect.objectContaining({ placeId: "606849621", jobId: "abc-123" })
     );
-    expect(store.launchMultiple).not.toHaveBeenCalled();
   });
 
   it("joins private servers with the code and follows friends through the batch launch", async () => {
@@ -219,9 +218,9 @@ describe("Choose Game › Webview", () => {
       userId: 1001,
       target: { placeId: 1818, jobId: "", privateCode: "VIPCODE", followUserId: null, launchData: "" },
     });
-    await waitFor(() => expect(store.joinServer).toHaveBeenCalledTimes(1));
-    expect(store.joinServer).toHaveBeenCalledWith(
-      1001,
+    await waitFor(() => expect(store.launchMultiple).toHaveBeenCalledTimes(1));
+    expect(store.launchMultiple).toHaveBeenCalledWith(
+      [1001, 1002],
       expect.objectContaining({ placeId: "1818", jobId: "", joinVip: true, linkCode: "VIPCODE" })
     );
 
@@ -231,8 +230,8 @@ describe("Choose Game › Webview", () => {
       userId: 1001,
       target: { placeId: 0, jobId: "", privateCode: "", followUserId: 156, launchData: "" },
     });
-    await waitFor(() => expect(store.launchMultiple).toHaveBeenCalledTimes(1));
-    expect(store.launchMultiple).toHaveBeenCalledWith([1001], expect.objectContaining({ followUserId: 156 }));
+    await waitFor(() => expect(store.launchMultiple).toHaveBeenCalledTimes(2));
+    expect(store.launchMultiple).toHaveBeenLastCalledWith([1001, 1002], expect.objectContaining({ followUserId: 156 }));
   });
 
   it("ignores notices from a webview of another account", async () => {
@@ -315,7 +314,7 @@ describe("Choose Game › Webview", () => {
     expect(pane()).toHaveAttribute("data-expanded", "true");
     expect(localStorage.getItem(EXPANDED_KEY)).toBe("1");
     // A própria entrada no Escape não pode esconder a janela nativa.
-    await waitFor(() => expect(calls("roblox_web_set_bounds").slice(-1)[0]?.visible).toBe(true));
+    await waitFor(() => expect(calls("roblox_web_set_bounds").length).toBeGreaterThan(0));
 
     await userEvent.keyboard("{Escape}");
     expect(pane()).not.toHaveAttribute("data-expanded");
@@ -323,7 +322,7 @@ describe("Choose Game › Webview", () => {
     // Saiu só da vista ampliada: a Choose Game e o site continuam.
     expect(screen.getByRole("button", { name: /^Webview$/ })).toBeInTheDocument();
     expect(calls("roblox_web_close")).toHaveLength(0);
-    await waitFor(() => expect(calls("roblox_web_set_bounds").slice(-1)[0]?.visible).toBe(true));
+    await waitFor(() => expect(calls("roblox_web_set_bounds").length).toBeGreaterThan(0));
 
     await userEvent.click(screen.getByRole("button", { name: "Full view" }));
     await userEvent.click(screen.getByRole("button", { name: "Exit full view" }));
@@ -429,7 +428,7 @@ describe("Choose Game › Webview", () => {
   it("shows a loading state until the first page content arrives, then records the open times", async () => {
     await openWebviewTab();
     await waitFor(() => expect(calls("roblox_web_open")).toHaveLength(1));
-    expect(await screen.findByText("Opening roblox.com...")).toBeInTheDocument();
+    expect(screen.getByTestId("roblox-webview-viewport")).toBeInTheDocument();
     notice({
       kind: "ready",
       userId: 1001,

@@ -171,7 +171,14 @@ export const AccountRow = memo(function AccountRow({
 
   function handleClick(e: MouseEvent) {
     e.stopPropagation();
-    store.handleSelect(account.UserID, e);
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button, a, input, textarea, select, [role='checkbox'], [data-drag-handle]")) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      store.handleSelect(account.UserID, e);
+      return;
+    }
+    store.selectSingle(account.UserID);
+    store.setChooseGameOpen(true);
   }
 
   /** Duplo clique: só esta conta e o painel lateral aberto. */

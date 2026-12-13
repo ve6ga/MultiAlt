@@ -307,8 +307,12 @@ export function RobloxWebviewTab({
       if (notice.kind === "launch") {
         const call = launchCall(notice.target);
         setNote({ tone: "accent", text: tr("Opening the game through MultiAlt...") });
+        const targetIds =
+          now.store.selectedIds.size > 1 && now.store.selectedIds.has(now.userId)
+            ? [...now.store.selectedIds]
+            : [now.userId];
         void now
-          .launchAll([now.userId], call.placeId, call.jobId, now.onLaunchStarted, call.extras)
+          .launchAll(targetIds, call.placeId, call.jobId, now.onLaunchStarted, call.extras)
           .then((result) => {
             if (!result.ok && result.error) setNote({ tone: "danger", text: result.error });
           });
