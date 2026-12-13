@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import i18n, {
   CATALOGS,
+  ensureLanguageLoaded,
   DEFAULT_LANGUAGE,
   LANGUAGE_OPTIONS,
   SUPPORTED_LANGUAGES,
@@ -140,7 +141,8 @@ describe("i18n instance", () => {
     expect(i18n.t("Cancel")).toBe("Cancelar");
   });
 
-  it("loads a catalog for every supported language", () => {
+  it("loads a catalog for every supported language", async () => {
+    await Promise.all(SUPPORTED_LANGUAGES.map(ensureLanguageLoaded));
     expect(Object.keys(CATALOGS).sort()).toEqual([...SUPPORTED_LANGUAGES].sort());
     for (const lang of SUPPORTED_LANGUAGES) expect(i18n.hasResourceBundle(lang, "translation"), lang).toBe(true);
   });
@@ -159,7 +161,7 @@ describe("i18n instance", () => {
   );
 
   it("reports whether a key exists", () => {
-    expect(i18n.exists("Settings")).toBe(true);
+    expect(i18n.exists("running")).toBe(true);
     expect(i18n.exists("definitely not a translation key")).toBe(false);
   });
 
