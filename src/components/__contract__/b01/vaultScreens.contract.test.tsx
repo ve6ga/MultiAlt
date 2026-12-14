@@ -139,7 +139,7 @@ describe("PasswordScreen — lock mode (inactivity)", () => {
 
   it("says the app is locked, only verifies the password, and has no remember box or remembered-state query", async () => {
     const store = renderLock();
-    expect(screen.getByText("MultiAlt is locked")).toBeInTheDocument();
+    expect(screen.getByText("RBXAM is locked")).toBeInTheDocument();
     expect(screen.getByText(/everything you started keeps running/)).toBeInTheDocument();
     await userEvent.type(passwordBox(), "pw{Enter}");
     expect(store.unlockApp).toHaveBeenCalledWith("pw");
@@ -208,10 +208,10 @@ describe("PasswordScreen — lock mode (inactivity)", () => {
 });
 
 describe("LockOverlay", () => {
-  it("is a modal dialog named `MultiAlt is locked` holding the lock-mode password screen", () => {
+  it("is a modal dialog named `RBXAM is locked` holding the lock-mode password screen", () => {
     setStore({ settings: wavesSettings(), appLocked: true });
     render(<LockOverlay />);
-    const dialog = screen.getByRole("dialog", { name: "MultiAlt is locked" });
+    const dialog = screen.getByRole("dialog", { name: "RBXAM is locked" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toContainElement(passwordBox());
   });

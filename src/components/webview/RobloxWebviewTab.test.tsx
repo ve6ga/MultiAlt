@@ -134,7 +134,7 @@ describe("Choose Game › Webview", () => {
     expect(typeof tab).toBe("number");
     expect(calls("roblox_web_set_bounds").every((c) => c.tab === tab)).toBe(true);
     expect(calls("roblox_web_leave")).toHaveLength(0);
-    await userEvent.click(screen.getByRole("button", { name: "Recent" }));
+    await userEvent.click(screen.getByRole("button", { name: "Servers" }));
     // Pré-carregar ligado: o backend estaciona; desligado: fecha.
     expect(calls("roblox_web_leave")).toEqual([{ tab }]);
     expect(calls("roblox_web_close")).toHaveLength(0);

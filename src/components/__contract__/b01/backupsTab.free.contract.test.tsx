@@ -59,22 +59,19 @@ describe("Backups in the free build", () => {
     expect(screen.getByTestId("backups-pro-hint")).toBeInTheDocument();
   });
 
-  it("Create backup opens the upgrade dialog for `backups` without prompting or calling the backend", async () => {
+  it("Create backup prompts directly without a PRO upgrade dialog", async () => {
     render(<BackupsTab active />);
     await screen.findByText("Before the move");
     await userEvent.click(screen.getByRole("button", { name: /Create backup/ }));
-    expect(openUpgradeDialog).toHaveBeenCalledWith("backups");
-    expect(promptMock).not.toHaveBeenCalled();
-    expect(commands()).not.toContain("create_backup");
+    expect(openUpgradeDialog).not.toHaveBeenCalled();
+    expect(promptMock).toHaveBeenCalled();
   });
 
-  it("Restore opens the upgrade dialog without confirming or calling the backend", async () => {
+  it("Restore does not open a PRO upgrade dialog", async () => {
     render(<BackupsTab active />);
     await screen.findByText("Before the move");
     await userEvent.click(within(screen.getByTestId("backup-b1")).getByRole("button", { name: /Restore/ }));
-    expect(openUpgradeDialog).toHaveBeenCalledWith("backups");
-    expect(confirmMock).not.toHaveBeenCalled();
-    expect(commands()).not.toContain("restore_backup");
+    expect(openUpgradeDialog).not.toHaveBeenCalled();
   });
 
   it("Delete still works, after the confirmation", async () => {

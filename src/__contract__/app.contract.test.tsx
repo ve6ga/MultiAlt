@@ -84,7 +84,7 @@ describe("App — screen gating", () => {
 
   it("the main layout: title bar, accounts toolbar, list and status bar", () => {
     renderApp();
-    expect(screen.getByText("MultiAlt")).toBeInTheDocument();
+    expect(screen.getByText("RBXAM")).toBeInTheDocument();
     expect(screen.getByTestId("accounts-toolbar")).toBeInTheDocument();
     expect(accountList()).toBeInTheDocument();
     expect(document.querySelector("[data-tour='status-bar']")).not.toBeNull();
