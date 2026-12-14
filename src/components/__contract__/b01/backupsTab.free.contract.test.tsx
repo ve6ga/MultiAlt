@@ -21,7 +21,7 @@ vi.mock("../../../pro/upgradeDialogState", () => ({ openUpgradeDialog: vi.fn() }
 import { BackupsTab } from "../../settings/BackupsTab";
 import { openUpgradeDialog } from "../../../pro/upgradeDialogState";
 import { setStore } from "../../../test-utils/renderWithStore";
-import { confirmMock, promptAnswers, promptMock, resetPromptMocks } from "../../../test-utils/promptMocks";
+import { promptAnswers, promptMock, resetPromptMocks } from "../../../test-utils/promptMocks";
 import { invokeMock, resetTauriMocks, setInvokeHandler } from "../../../test-utils/tauriMocks";
 import type { BackupEntry } from "../../../types";
 
@@ -34,8 +34,6 @@ const SAVED: BackupEntry = {
   files: ["AccountData.json"],
   valid: true,
 };
-
-const commands = () => invokeMock.mock.calls.map((c) => String(c[0]));
 
 beforeEach(() => {
   resetTauriMocks();
