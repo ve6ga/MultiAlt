@@ -21,7 +21,6 @@ import {
 import { hydrateGameLists, pauseGameListsMirror } from "../server-list/gameListsSync";
 import { IS_PRO_BUILD } from "../../pro/edition";
 import { ProBadge } from "../../pro/ProBadge";
-import { openUpgradeDialog } from "../../pro/upgradeDialogState";
 import { useConfirm as useAskConfirmation, usePrompt } from "../../hooks/usePrompt";
 import { BackupAccountsTxtRow } from "./BackupAccountsTxtRow";
 
@@ -340,10 +339,6 @@ export function BackupsTab({ active }: { active: boolean }) {
   }, [active, refresh]);
 
   async function handleCreate() {
-    if (!IS_PRO_BUILD) {
-      openUpgradeDialog("backups");
-      return;
-    }
     const appVersion = await currentAppVersion();
     // O rótulo é opcional: string vazia cria sem rótulo, cancelar aborta.
     const label = await prompt(t("Name this backup (optional)"), "");
@@ -361,10 +356,6 @@ export function BackupsTab({ active }: { active: boolean }) {
   }
 
   async function handleRestore(entry: BackupEntry) {
-    if (!IS_PRO_BUILD) {
-      openUpgradeDialog("backups");
-      return;
-    }
     // Antes de perguntar, a conta do que acontece com as contas (e2e da PRO,
     // 21/11/2026): a confirmação dizia só "serão substituídas", e restaurar um
     // backup antigo voltava as senhas guardadas para as de outubro. O backend

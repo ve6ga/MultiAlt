@@ -20,6 +20,7 @@ import {
   Twitch,
   Twitter,
   Users,
+  X,
   Youtube,
 } from "lucide-react";
 import { Button } from "../ui/Button";
@@ -30,7 +31,9 @@ import { ServersTab, type ServersTabParts, type ServersTabProps } from "./Server
 import { FriendServersSection, PublicServerGrid } from "./GameServerCards";
 import { useFriendServers } from "./useFriendServers";
 import { SavedVipLinks } from "./SavedVipLinks";
-import type { FavoriteGame, VipServer } from "../server-list/types";
+import { parsePlaceIdInput, type FavoriteGame, type GameEntry, type VipServer } from "../server-list/types";
+import { GAME_CARD_GRID, GameCard, GameCardSkeleton } from "../server-list/GameCard";
+import { joinGameIcon } from "../server-list/GameRowActions";
 import { friendsByJob } from "./friendServers";
 
 /**
@@ -325,6 +328,125 @@ export function GamePage(props: GamePageProps) {
   const [allPasses, setAllPasses] = useState(false);
   useEffect(() => setAllPasses(false), [placeId]);
 
+  // Unified search bar: supports game name search, numeric Place ID, or Roblox game link.
+  const [searchText, setSearchText] = useState(() => serverProps.placeId);
+  const [searchResults, setSearchResults] = useState<GameEntry[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const searchSeq = useRef(0);
+
+  useEffect(() => {
+    if (serverProps.placeId && /^\d+$/.test(serverProps.placeId)) {
+      setSearchText((prev) => {
+        const parsed = parsePlaceIdInput(prev.trim());
+        return parsed !== null && String(parsed) === serverProps.placeId ? prev : serverProps.placeId;
+      });
+    }
+  }, [serverProps.placeId]);
+
+  function handleSearchInput(raw: string) {
+    setSearchText(raw);
+    const trimmed = raw.trim();
+    setSearchError(null);
+    if (!trimmed) {
+      searchSeq.current += 1;
+      setSearchResults([]);
+      setSearching(false);
+      if (serverProps.placeId) serverProps.setPlaceId("");
+      return;
+    }
+    if (/^\d+$/.test(trimmed)) {
+      searchSeq.current += 1;
+      setSearchResults([]);
+      setSearching(false);
+      serverProps.setPlaceId(trimmed);
+      return;
+    }
+    const parsed = parsePlaceIdInput(trimmed);
+    if (parsed !== null) {
+      searchSeq.current += 1;
+      setSearchResults([]);
+      setSearching(false);
+      serverProps.setPlaceId(String(parsed));
+      return;
+    }
+    // Text query: switch out of single-game view and search Roblox games by name
+    if (serverProps.placeId) serverProps.setPlaceId("");
+  }
+
+  useEffect(() => {
+    const trimmed = searchText.trim();
+    if (!trimmed || /^\d+$/.test(trimmed) || parsePlaceIdInput(trimmed) !== null) {
+      return;
+    }
+    const seq = ++searchSeq.current;
+    setSearching(true);
+    setSearchError(null);
+    const timer = setTimeout(() => {
+      type RawGame = {
+        rootPlaceId?: number;
+        placeId?: number;
+        universeId?: number;
+        contentId?: number;
+        name?: string;
+        playerCount?: number;
+        totalUpVotes?: number;
+        totalDownVotes?: number;
+        contentType?: string;
+      };
+      type RawSearch = { searchResults?: { contents?: RawGame[] }[] };
+      invoke<RawSearch | null>("search_games", { userId, keyword: trimmed, start: 0 })
+        .then((res) => {
+          if (seq !== searchSeq.current) return;
+          const seen = new Set<string>();
+          const found: GameEntry[] = [];
+          for (const group of res?.searchResults ?? []) {
+            for (const item of group.contents ?? []) {
+              if (item.contentType && item.contentType !== "Game") continue;
+              const pid = item.rootPlaceId || item.placeId || 0;
+              const uid = item.universeId || item.contentId || 0;
+              if (!pid) continue;
+              const key = uid ? `u${uid}` : `p${pid}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              const up = item.totalUpVotes ?? 0;
+              const down = item.totalDownVotes ?? 0;
+              found.push({
+                placeId: pid,
+                universeId: uid,
+                name: item.name || "Unknown",
+                playerCount: item.playerCount || 0,
+                likeRatio: up > 0 ? Math.round((up / (up + down)) * 100) : null,
+                iconUrl: null,
+              });
+            }
+          }
+          setSearchResults(found);
+          setSearching(false);
+          // Fetch icons lazily for top 24 matches
+          void Promise.all(
+            found.slice(0, 24).map(async (g) => {
+              try {
+                const url = await invoke<string | null>("batched_get_game_icon", { placeId: g.placeId, userId });
+                if (!url || seq !== searchSeq.current) return;
+                setSearchResults((prev) =>
+                  prev.map((x) => (x.placeId === g.placeId && !x.iconUrl ? { ...x, iconUrl: url } : x))
+                );
+              } catch {
+                // ignore icon fetch failures
+              }
+            })
+          );
+        })
+        .catch((e) => {
+          if (seq !== searchSeq.current) return;
+          setSearching(false);
+          setSearchError(String(e));
+        });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchText, userId]);
+
   const compact = new Intl.NumberFormat(lang, { notation: "compact", maximumFractionDigits: 1 });
   const whole = new Intl.NumberFormat(lang);
   const date = (iso: string) => {
@@ -553,10 +675,35 @@ export function GamePage(props: GamePageProps) {
   }
 
   function layout(parts: ServersTabParts) {
+    const isNameSearch =
+      searchText.trim().length > 0 && !/^\d+$/.test(searchText.trim()) && parsePlaceIdInput(searchText.trim()) === null;
+
     return (
       <div className="gp" data-testid="game-page">
         <div className="gp-top">
-          {parts.placeField}
+          <label className="srv-field flex-1 min-w-[260px] max-w-[480px]">
+            <span className="srv-label">{t("Game")}</span>
+            <span className="srv-input-icon flex-1">
+              <Search size={14} strokeWidth={1.8} aria-hidden="true" />
+              <input
+                value={searchText}
+                onChange={(e) => handleSearchInput(e.target.value)}
+                placeholder={t("Search game name, Place ID, or game link")}
+                aria-label={t("Search game name, Place ID, or game link")}
+                className="ui-field ui-field-sm w-full pr-7"
+              />
+              {searchText && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchInput("")}
+                  aria-label={t("Clear search")}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 theme-muted hover:text-[var(--ink)]"
+                >
+                  <X size={13} strokeWidth={2} />
+                </button>
+              )}
+            </span>
+          </label>
           <Button variant="ghost" size="sm" onClick={onPasteLink}>
             <Link2 size={14} strokeWidth={1.8} aria-hidden="true" />
             {t("Paste a join link")}
@@ -570,13 +717,72 @@ export function GamePage(props: GamePageProps) {
         </div>
 
         {!parts.hasPlace ? (
-          <div className="gl-empty gp-empty">
-            <Search size={26} strokeWidth={1.5} aria-hidden="true" />
-            <p className="gl-empty-title">{t("Open a game")}</p>
-            <p className="gl-empty-text">
-              {t("Type a Place ID or paste a game link above, or click a game in the Games tab, to see its page and servers.")}
-            </p>
-          </div>
+          isNameSearch ? (
+            <div className="py-3">
+              {searching ? (
+                <div className={GAME_CARD_GRID}>
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <GameCardSkeleton key={i} />
+                  ))}
+                </div>
+              ) : searchError ? (
+                <div className="gl-empty gp-empty">
+                  <p className="gl-empty-title">{t("Search failed")}</p>
+                  <p className="gl-empty-text">{searchError}</p>
+                </div>
+              ) : searchResults.length === 0 ? (
+                <div className="gl-empty gp-empty">
+                  <Search size={26} strokeWidth={1.5} aria-hidden="true" />
+                  <p className="gl-empty-title">{t("No games found")}</p>
+                  <p className="gl-empty-text">
+                    {t("Try a different game name, or paste a Place ID or Roblox game link.")}
+                  </p>
+                </div>
+              ) : (
+                <div className={GAME_CARD_GRID}>
+                  {searchResults.map((game) => (
+                    <GameCard
+                      key={game.placeId}
+                      placeId={game.placeId}
+                      name={game.name}
+                      iconUrl={game.iconUrl}
+                      variant="grid"
+                      subtitle={
+                        game.likeRatio !== null || game.playerCount > 0 ? (
+                          <span className="tabular-nums">
+                            {game.likeRatio !== null ? `${game.likeRatio}%` : ""}
+                            {game.likeRatio !== null && game.playerCount > 0 ? " · " : ""}
+                            {game.playerCount > 0 ? compact.format(game.playerCount) : ""}
+                          </span>
+                        ) : undefined
+                      }
+                      onOpen={() => {
+                        setSearchText(String(game.placeId));
+                        serverProps.setPlaceId(String(game.placeId));
+                      }}
+                      actions={[
+                        {
+                          key: "join",
+                          label: t("Play"),
+                          icon: joinGameIcon,
+                          primary: true,
+                          onClick: () => onPlay(game.placeId),
+                        },
+                      ]}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="gl-empty gp-empty">
+              <Search size={26} strokeWidth={1.5} aria-hidden="true" />
+              <p className="gl-empty-title">{t("Search or open a game")}</p>
+              <p className="gl-empty-text">
+                {t("Search by game name, type a Place ID, or paste a Roblox game link above to view its page and servers.")}
+              </p>
+            </div>
+          )
         ) : (
           <>
             {header()}

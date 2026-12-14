@@ -159,7 +159,7 @@ export function TitleBar({
     <header dir="ltr" className="theme-titlebar relative z-40 flex h-9 shrink-0 select-none items-stretch border-b">
       <div data-window-drag="" onMouseDown={dragWindow} className="flex min-w-0 items-center gap-2 ps-3 pe-2">
         <AppMark size={20} />
-        <span className="text-[15px] font-extrabold tracking-tight text-[color:var(--titlebar-ink)]">MultiAlt</span>
+        <span className="text-[15px] font-extrabold tracking-tight text-[color:var(--titlebar-ink)]">RBXAM</span>
         {IS_PRO_BUILD ? (
           <span data-testid="titlebar-pro" className="ui-pro-mark">
             PRO
