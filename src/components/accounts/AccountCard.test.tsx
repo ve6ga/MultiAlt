@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("../../store", async () => (await import("../../test-utils/renderWithStore")).storeModuleMock());
@@ -10,11 +10,11 @@ vi.mock("@tauri-apps/api/event", async () => (await import("../../test-utils/tau
 import { AccountList } from "./AccountList";
 import { nextTryClock } from "../../utils/autoReconnect";
 import { defaultSettings, makeAccount, setStore } from "../../test-utils/renderWithStore";
-import { invokeMock, resetTauriMocks, setInvokeMap } from "../../test-utils/tauriMocks";
+import { resetTauriMocks, setInvokeMap } from "../../test-utils/tauriMocks";
 import { clearGameIdentityCache } from "../../hooks/useGameIdentity";
 import { clearRobuxCache } from "../../hooks/useAccountRobux";
 import { clearRootPlaceCache } from "../../hooks/useRootPlace";
-import type { AutoReconnectEntry, ClientHealth, ClosedClient, CurrentSession, LastPlace } from "../../types";
+import type { AutoReconnectEntry, ClientHealth, CurrentSession, LastPlace } from "../../types";
 import type { StoreValue } from "../../store";
 
 /**
