@@ -2529,7 +2529,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const launchingLine = tr("Launching {{name}}...", { name: accountName });
     setActionStatusMessage(launchingLine, "info", 5000);
     try {
-      const pid = parseInt(target?.placeId ?? placeId) || 5315046213;
+      const parsedPid = parseInt(target?.placeId ?? placeId, 10);
+      const pid = Number.isNaN(parsedPid) ? 0 : parsedPid;
       const rawJobId = (target?.jobId ?? jobId).trim();
       let resolvedJobId = rawJobId;
       let joinVip = false;
@@ -2698,7 +2699,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const launchingLine = tr("Opening {{count}} accounts...", { count: userIds.length });
     setActionStatusMessage(launchingLine, "info", 5000);
     try {
-      const pid = parseInt(target?.placeId ?? placeId) || 5315046213;
+      const parsedPid = parseInt(target?.placeId ?? placeId, 10);
+      const pid = Number.isNaN(parsedPid) ? 0 : parsedPid;
       const rawJobId = (target?.jobId ?? jobId).trim();
       // `launch_multiple` has no joinVip/linkCode parameters: the backend's
       // resolve_launch_job understands the `vip:<code>` job prefix instead.

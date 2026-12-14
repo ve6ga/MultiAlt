@@ -1166,8 +1166,13 @@ pub fn launch_old_join_from(
         link_code,
         is_teleport,
     );
-    std::process::Command::new(&client)
-        .args(["--app", "-t", ticket, "-j", join_url.as_str()])
+    let mut cmd = std::process::Command::new(&client);
+    if place_id <= 0 && !follow_user && !join_vip {
+        cmd.args(["--app", "-t", ticket]);
+    } else {
+        cmd.args(["--app", "-t", ticket, "-j", join_url.as_str()]);
+    }
+    cmd
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
         .map(|_| ())
