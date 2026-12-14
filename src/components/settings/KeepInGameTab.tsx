@@ -7,8 +7,6 @@ import { TextField } from "../ui/TextField";
 import { useStore } from "../../store";
 import { type UseSettingsReturn } from "../../hooks/useSettings";
 import { ElsewhereLink, isWindowsUserAgent } from "./settingsParts";
-import { IS_PRO_BUILD } from "../../pro/edition";
-import { ProLockedSetting } from "../../pro/ProLockedSetting";
 import { SettingsPane } from "./settingsLayout";
 
 /** O padrão de `General.ReconnectDelays` (default_keys.json, `RECONNECT_BACKOFF_SECS`). */
@@ -58,42 +56,7 @@ export function KeepInGameTab({ s }: { s: UseSettingsReturn }) {
 
       {/* commands/reconnect.rs: padrão de todas as contas; o campo
           `AutoReconnect` da conta (lista "Em jogo" da página Session) vence. */}
-      {isWindows && !IS_PRO_BUILD && (
-        <>
-          <Divider />
-          <ProLockedSetting
-            feature="auto_reconnect"
-            testId="pro-locked-setting-auto-reconnect"
-            label="Reconnect accounts that drop"
-            description="Reopens an account in the same game after a lost connection, a kick or a crash. Only windows MultiAlt opened, never ones opened from the website."
-          />
-          <ProLockedSetting
-            feature="auto_reconnect"
-            testId="pro-locked-setting-reconnect-same-server"
-            label="Reconnect to the same server"
-            description="On: a dropped account goes back to the exact server it was in. Off: it rejoins the game and Roblox picks the server."
-          />
-          <ProLockedSetting
-            feature="auto_reconnect"
-            testId="pro-locked-setting-reconnect-delays"
-            label="Wait before each reconnect try"
-            description="Seconds before each try, in order. The last one repeats until the account is back. You can also write 30s, 2m or 1h. Minimum 5 seconds. When Roblox refuses entry or the server is full, MultiAlt still waits longer."
-          />
-          <ProLockedSetting
-            feature="auto_reconnect"
-            testId="pro-locked-setting-reconnect-presence"
-            label="Double-check with Roblox that accounts are still in the game"
-            description="A safety net for drops the Roblox log does not show. Every 30 seconds MultiAlt asks Roblox whether each account with reconnect on is really in a game. After three answers in a row saying it is not, the account is reconnected."
-          />
-          <ProLockedSetting
-            feature="memory_growth_restart"
-            testId="pro-locked-setting-memory-growth-restart"
-            label="Restart a client whose memory keeps growing"
-            description="When a client's memory grows several times over since it joined the game (a memory leak), MultiAlt closes it and auto-reconnect brings it back to the same server. One client at a time, only windows MultiAlt opened."
-          />
-        </>
-      )}
-      {isWindows && IS_PRO_BUILD && (
+      {isWindows && (
         <>
           <Divider />
           <ElsewhereLink

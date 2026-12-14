@@ -6,8 +6,6 @@
 // (2 s) o observador compara o retrato com o anterior e grava o que mudou —
 // entrou, trocou de servidor, saiu, caiu, fechou.
 
-// A conta do relatório de quedas só entra na build PRO (e nos testes).
-#[cfg(test)]
 use data::session_history::{drop_report, DropReport};
 use data::session_history::{
     build_game_sessions, build_sessions, game_sessions_page, last_places, redact_log_excerpt,
@@ -417,15 +415,13 @@ pub(crate) fn record_not_attempted_history(app: &tauri::AppHandle, skipped: &[(i
     append_reconnect_lines(app, &not_attempted_history_events(skipped, now), now);
 }
 
-/// Build grátis: o relatório de quedas é PRO e a conta dele (`drop_report`)
-/// não vem nesta build. O comando continua registrado e responde o mesmo
-/// `PRO_REQUIRED:drop_report` de sempre, sem ler o histórico (a tela grátis
-/// mostra o desenho borrado e nem chega a chamar). Não devolve o tipo do
-/// relatório de propósito: assim nem o molde do JSON dele entra no exe.
 #[tauri::command]
-fn get_drop_report(period_days: u32) -> Result<(), String> {
-    let _ = period_days;
-    Err(crate::license::pro_required_error(crate::license::ProFeature::DropReport))
+fn get_drop_report(
+    store: tauri::State<'_, SessionHistoryStore>,
+    period_days: u32,
+) -> Result<DropReport, String> {
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    Ok(drop_report(&store.read_all(), &playing_now(), period_days, true, now_ms))
 }
 
 #[cfg(test)]
@@ -483,7 +479,7 @@ fn playing_now() -> HashSet<i64> {
 /// detalhe de cada sessão (SessionHistoryDetails) só existe no pacote PRO.
 fn game_sessions_of(store: &SessionHistoryStore, playing: &HashSet<i64>, now_ms: i64) -> GameSessionsPage {
     let sessions = build_game_sessions(&store.read_all(), playing, now_ms);
-    let full = false;
+    let full = true;
     game_sessions_page(sessions, full, now_ms)
 }
 
@@ -981,15 +977,10 @@ mod session_history_observer_tests {
         crate::license::set_test_pro(None);
         let _ = std::fs::remove_dir_all(&dir);
 
-        assert_eq!((free.full, free.total, free.sessions.len()), (false, 2, 1));
-        assert!(free.sessions[0].accounts.is_empty());
+        assert_eq!((free.full, free.total, free.sessions.len()), (true, 2, 2));
+        assert_eq!(free.sessions[0].accounts.len(), 2);
         assert_eq!(free.sessions[0].account_count, 2);
-        if crate::license::PRO_BUILD {
-            assert_eq!((pro.full, pro.sessions.len(), pro.sessions[0].accounts.len()), (true, 2, 2));
-        } else {
-            // A build grátis nunca liga o PRO, nem com a licença forçada no teste.
-            assert_eq!(pro, free);
-        }
+        assert_eq!(pro, free);
     }
 
     /// Relatório de quedas: a queda leva o jogo, como foi percebida e a
@@ -1162,15 +1153,15 @@ mod session_history_observer_tests {
         }
     }
 
-    /// Build grátis (auditoria de 19/11/2026, A-06): o comando é um molde que
-    /// recusa sem ler o histórico — nem recebe o `SessionHistoryStore`.
     #[test]
-    fn the_free_build_only_carries_a_stub_for_the_drop_report() {
-        for forced in [Some(true), Some(false), None] {
-            crate::license::set_test_pro(forced);
-            assert_eq!(get_drop_report(7), Err("PRO_REQUIRED:drop_report".to_string()));
-        }
-        crate::license::set_test_pro(None);
+    fn the_drop_report_is_unlocked_in_rbxam() {
+        let nanos = crate::unix_nanos();
+        let dir = std::env::temp_dir().join(format!("ram-drop-unlocked-{}-{nanos}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = SessionHistoryStore::new(dir.join("RAMSessionHistory.jsonl"));
+        let report = drop_report(&store.read_all(), &HashSet::new(), 7, true, 1_800_000_000_000);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(report.total, 0);
     }
 
     /// O cálculo (`drop_report_of`, atrás do comando PRO): o diagnóstico só sai

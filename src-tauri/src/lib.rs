@@ -660,7 +660,7 @@ pub fn run() {
             match build_tray_menu(app.handle()) {
                 Ok(menu) => {
                     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
-                        .tooltip("MultiAlt")
+                        .tooltip("RBXAM")
                         .menu(&menu)
                         .show_menu_on_left_click(false)
                         .on_menu_event(|app, event| handle_tray_menu_event(app, event.id().as_ref()))

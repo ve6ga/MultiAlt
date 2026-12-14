@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
-import { Lock } from "lucide-react";
 import { useTr } from "../../../i18n/text";
-import { Button } from "../../ui/Button";
 import { FAST_FLAG_PRESET_CARDS, type FastFlagPresetCard } from "../../../utils/fastFlagPresets";
-import { openUpgradeDialog } from "../../../pro/upgradeDialogState";
 
 /**
  * Os cartões dos padrões prontos de FastFlags (Settings › Optimization ›
@@ -36,29 +33,5 @@ export function FastFlagPresetTiles({ action }: { action?: (card: FastFlagPreset
  * menus "Or pick each one" continuam grátis.
  */
 export function LockedFastFlagPresetTiles() {
-  const t = useTr();
-  const upgrade = () => openUpgradeDialog("fastflag_presets");
-  return (
-    <div data-testid="pro-locked-fastflag-presets" data-pro-locked="fastflag_presets">
-      <FastFlagPresetTiles
-        action={(card) => (
-          <Button
-            size="sm"
-            iconOnly
-            variant="secondary"
-            aria-label={`${t("Unlock with PRO")}: ${t(card.name)}`}
-            title={t("Unlock with PRO")}
-            onClick={upgrade}
-          >
-            <Lock size={13} strokeWidth={2.2} />
-          </Button>
-        )}
-      />
-      <div className="mt-2.5">
-        <Button size="sm" variant="tinted" onClick={upgrade}>
-          {t("Unlock with PRO")}
-        </Button>
-      </div>
-    </div>
-  );
+  return null;
 }

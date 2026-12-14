@@ -1,7 +1,7 @@
 import { useTr } from "../../i18n/text";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useStore } from "../../store";
-import { Activity, Bookmark, ChartColumn, History, Keyboard, WandSparkles } from "lucide-react";
+import { Activity, Bookmark, ChartColumn, History, Keyboard } from "lucide-react";
 import { useCurrentSessions } from "../../hooks/useCurrentSessions";
 import { presetDraftFromRunning } from "../../utils/presets";
 import { SessionPanel } from "../session/SessionPanel";
@@ -12,10 +12,8 @@ type MemoryDefaultSelect = any; const MemoryDefaultSelect: any = undefined;
 import { MEMORY_LIMIT_SETTING, memoryLimitChoice } from "../../utils/memoryLimit";
 import { reconnectChoice } from "../../utils/autoReconnect";
 import { IS_PRO_BUILD } from "../../pro/edition";
-import { ProLockedRow } from "../../pro/ProLockedRow";
 import { ProLabel } from "../../pro/ProLabel";
 import { ProBadge } from "../../pro/ProBadge";
-import { ProLockedSetting } from "../../pro/ProLockedSetting";
 import { isWindowsPlatform as runsOnWindows } from "../../utils/platform";
 type RecordingsSummaryCard = any; const RecordingsSummaryCard: any = undefined;
 import { AwayDigestCard } from "../session/AwayDigest";
@@ -136,15 +134,8 @@ export function SessionPage({ active, onLeave }: { active: boolean; onLeave: () 
       }
       actions={
         <>
-          {/* Report a problem (15/11/2026): a conta caiu e não voltou? Um clique
-              monta o relatório para o dono. As duas builds, sem trava. */}
           <ReportProblemButton />
           <SaveRunningAsPreset />
-          {/* Atalho para o Easy setup: "quantas contas este PC aguenta?" nasce aqui. */}
-          <Button size="sm" variant="ghost" onClick={() => store.setActivePage("easySetup")} data-testid="session-easy-setup-link">
-            <WandSparkles size={14} strokeWidth={1.8} aria-hidden="true" />
-            {t("Easy setup")}
-          </Button>
         </>
       }
     >
@@ -164,29 +155,11 @@ export function SessionPage({ active, onLeave }: { active: boolean; onLeave: () 
 
                 <KeepInGameCard isWindows={isWindows} />
 
-                {/* Gravações: quando tocam (Modo AFK, depois da reconexão), à vista
-                    sem ir até a aba Recordings. Gravação é só Windows. */}
                 {IS_PRO_BUILD && isWindows && <RecordingsSummaryCard />}
 
-                {/* Teto de memória: PRO. Na build grátis, o cartão travado. */}
-                {IS_PRO_BUILD
-                  ? memoryTrim && <MemoryLimitCard />
-                  : isWindows && (
-                      <section className="session-card" data-testid="session-memory-limit-locked">
-                        <ProLockedRow feature="memory_limit" />
-                      </section>
-                    )}
+                {IS_PRO_BUILD && memoryTrim && <MemoryLimitCard />}
 
-                {/* Controle de CPU (prioridade por peso, teto em núcleos): PRO,
-                    Windows (Job do Windows). Na build grátis, o cartão travado. */}
-                {isWindows &&
-                  (IS_PRO_BUILD ? (
-                    <CpuControlCard />
-                  ) : (
-                    <section className="session-card" data-testid="session-cpu-control-locked">
-                      <ProLockedRow feature="cpu_control" />
-                    </section>
-                  ))}
+                {IS_PRO_BUILD && isWindows && <CpuControlCard />}
               </aside>
             </div>
           </TabPanel>
@@ -364,23 +337,12 @@ function KeepInGameCard({ isWindows }: { isWindows: boolean }) {
       <p className="session-card-text">{keepAliveText}</p>
       {isWindows && (
         <div className="session-card-body -mx-2">
-          {/* PRO (`auto_reconnect`, 14/11/2026): na grátis, a opção travada no
-              lugar; o padrão gravado fica como está. */}
-          {IS_PRO_BUILD ? (
-            <Toggle
-              proFeature="auto_reconnect"
-              checked={reconnectDefault}
-              onChange={(v) => void store.updateSetting("General", "AutoReconnect", v ? "true" : "false")}
-              label="Reconnect accounts that drop"
-              description="Reopens an account in the same game after a lost connection, a kick or a crash. Only windows MultiAlt opened, never ones opened from the website. Each account can change this in its row of the In game list."
-            />
-          ) : (
-            <ProLockedSetting
-              feature="auto_reconnect"
-              label="Reconnect accounts that drop"
-              description="Reopens an account in the same game after a lost connection, a kick or a crash. Only windows MultiAlt opened, never ones opened from the website. Each account can change this in its row of the In game list."
-            />
-          )}
+          <Toggle
+            checked={reconnectDefault}
+            onChange={(v) => void store.updateSetting("General", "AutoReconnect", v ? "true" : "false")}
+            label="Reconnect accounts that drop"
+            description="Reopens an account in the same game after a lost connection, a kick or a crash. Only windows RBXAM opened, never ones opened from the website. Each account can change this in its row of the In game list."
+          />
         </div>
       )}
       <div className="session-card-foot">

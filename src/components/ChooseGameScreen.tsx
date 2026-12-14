@@ -3,13 +3,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { useConfirm, usePrompt } from "../hooks/usePrompt";
 import { useJoinOnlineWarning } from "../hooks/useJoinOnlineWarning";
 import { useEscapeStack } from "../hooks/useEscapeStack";
-import { FavoritesRail } from "./server-list/FavoritesRail";
 import { getVipLinkChecks, isBrokenVipCheck, vipCheckFor } from "./server-list/vipLinkChecks";
-import { GamesTab } from "./server-list/GamesTab";
-import { RecentTab } from "./server-list/RecentTab";
 import { JoinByFollowingToggle, useJoinByFollowing } from "./friends/JoinByFollowingToggle";
-import { AccountRecentGames } from "./server-list/AccountRecentGames";
-import { loadFavorites, recordRecentGame, updateFavorites } from "./server-list/types";
+import { loadFavorites, updateFavorites } from "./server-list/types";
 import type { FavoriteGame, GameEntry, VipServer } from "./server-list/types";
 import { FriendsTab } from "./friends/FriendsTab";
 import { SelectedAccountsPreview } from "./accounts/SelectedAccountsPreview";
@@ -74,7 +70,7 @@ const GamePage = lazy(() => import("./servers/GamePage").then((m) => ({ default:
  * Só as formas de escolher o jogo. Console e Windows viraram a página Console
  * da barra lateral (11/10/2026), e as listas da sessão moram na página Session.
  */
-type TabId = "games" | "recent" | "servers" | "friends" | "follow" | "webview";
+type TabId = "webview" | "servers" | "follow" | "friends";
 
 /** Extra launch parameters for targets that were already resolved (join links). */
 type LaunchExtras = Pick<LaunchTarget, "launchData" | "joinVip" | "linkCode" | "followUserId">;
@@ -806,7 +802,6 @@ export function ChooseGameScreen() {
 
   const accounts = store.selectedAccounts;
   const userIds = accounts.map((a) => a.UserID);
-  const maxRecent = parseInt(store.settings?.General?.MaxRecentGames || "8", 10) || 8;
 
   // Esta tela fica na **base** da pilha de Escape: qualquer diálogo ou popover
   // aberto por cima monta depois e consome o Escape antes. Antes ela era sempre
@@ -900,11 +895,6 @@ export function ChooseGameScreen() {
    * manualmente — a mesma saída que o `ServerListDialog` já usa — para o
    * jogo clicado não sumir do Recent.
    */
-  function handleSelectGame(placeId: number, name?: string, iconUrl?: string | null) {
-    void recordRecentGame(placeId, userIds[0] ?? null, maxRecent, { name, iconUrl }).catch(() => {});
-    handleBrowseServers(placeId);
-  }
-
   /**
    * "Join" de um VIP salvo num favorito. O link passa pelo `resolve_join_link`
    * (o mesmo do Join link da aba Follow): é ele que entende link de
@@ -984,22 +974,6 @@ export function ChooseGameScreen() {
   }
 
   /**
-   * Abre o Auto Rejoin **com o jogo escolhido**. O place vai explícito na
-   * abertura porque o rascunho salvo (`General.BottingDraftPlaceId`) vence a
-   * store: sem isso, escolher o jogo aqui e ver outro place no diálogo.
-   */
-  function handleBottingForGame(placeId: number) {
-    store.setPlaceId(String(placeId));
-    store.openBottingDialog(String(placeId));
-  }
-
-  /** Abre os Scripts com este jogo como place atual (é o que `ram.window` expõe). */
-  function handleScriptsForGame(placeId: number) {
-    store.setPlaceId(String(placeId));
-    store.setScriptsOpen(true);
-  }
-
-  /**
    * Tira uma conta do lote pelo "x" do chip. A última não sai: um lote vazio
    * deixaria a tela sem nada para lançar.
    */
@@ -1035,20 +1009,13 @@ export function ChooseGameScreen() {
    */
   const TABS: { id: TabId; label: string; hint?: string; action?: { label: string; onClick: () => void } }[] = [
     {
-      id: "recent",
-      label: t("Recent"),
-      hint: t("Games opened by MultiAlt and, below, the games each selected account played recently on Roblox. Click a game to see its servers, or hover it to play directly."),
+      id: "webview",
+      label: t("Webview"),
+      hint: t("roblox.com inside RBXAM, signed in as the first selected account. Play and Join open all selected accounts through RBXAM, never through the Roblox installer."),
     },
     {
       id: "servers",
       label: t("Servers"),
-      // A aba é a página do jogo, que se explica sozinha e traz o "Paste a
-      // join link" ao lado do campo: sem dica, que só ocuparia altura.
-    },
-    {
-      id: "friends",
-      label: t("Friends"),
-      hint: t("Online friends of each selected account. Click a friend to send every selected account into their server; hover one for their profile and game."),
     },
     {
       id: "follow",
@@ -1056,9 +1023,9 @@ export function ChooseGameScreen() {
       hint: t("Paste any Roblox link here — experience invite, VIP/private server or a plain game link — or follow a player into the game they are in right now."),
     },
     {
-      id: "webview",
-      label: t("Webview"),
-      hint: t("roblox.com inside MultiAlt, signed in as the first selected account. Play and Join open that account through MultiAlt, never through the Roblox installer."),
+      id: "friends",
+      label: t("Friends"),
+      hint: t("Online friends of each selected account. Click a friend to send every selected account into their server; hover one for their profile and game."),
     },
   ];
   const activeTabDef = TABS.find((tab) => tab.id === activeTab);
@@ -1149,64 +1116,6 @@ export function ChooseGameScreen() {
           esta rolagem é a garantia para a que esquecer — em monitor pequeno o
           conteúdo cortado sem barra de rolagem ficava inalcançável. */}
       <div className="flex-1 min-h-0 overflow-y-auto">
-        {activeTab === "games" && (
-          <div className="cg-pane">
-            <GamesTab
-              onSelectGame={handleSelectGame}
-              onJoinGame={handleJoinGame}
-              addToast={store.addToast}
-              onAddFavorite={handleAddFavorite}
-              onBrowseServers={(placeId) => handleBrowseServers(placeId)}
-              onBotting={handleBottingForGame}
-              onScripts={handleScriptsForGame}
-              onRandomServer={handleRandomServer}
-              renderTop={(keyword) => (
-                <FavoritesRail
-                  keyword={keyword}
-                  addToast={store.addToast}
-                  onJoinGame={handleJoinGame}
-                  onJoinVip={(game, vip) => void handleFavoriteVipJoin(game, vip)}
-                  onRandomServer={handleRandomServer}
-                  onBrowseServers={handleBrowseServers}
-                  onBotting={handleBottingForGame}
-                  onScripts={handleScriptsForGame}
-                  validateLink={validateVipLink}
-                  checkUserId={userIds[0] ?? null}
-                />
-              )}
-            />
-          </div>
-        )}
-        {activeTab === "recent" && (
-          <div className="cg-pane cg-pane-scroll">
-            {/* Em cima, os jogos abertos pelo MultiAlt (a lista de sempre);
-                embaixo, os recentes de cada conta no Roblox, como a aba Amigos. */}
-            <section data-testid="recent-opened-by-app">
-              <RecentTab
-                onSelectGame={handleSelectGame}
-                onJoinGame={handleJoinGame}
-                maxRecent={maxRecent}
-                userId={userIds[0] ?? null}
-                onBrowseServers={handleBrowseServers}
-                onAddFavorite={handleAddFavorite}
-                onBotting={handleBottingForGame}
-                onScripts={handleScriptsForGame}
-                onRandomServer={handleRandomServer}
-                fill={false}
-                layout="rail"
-                addToast={store.addToast}
-              />
-            </section>
-            <AccountRecentGames
-              userIds={userIds}
-              onSelectGame={handleSelectGame}
-              onJoinGame={handleJoinGame}
-              onBrowseServers={handleBrowseServers}
-              onAddFavorite={handleAddFavorite}
-              onRandomServer={handleRandomServer}
-            />
-          </div>
-        )}
         {activeTab === "servers" && (
           <Suspense fallback={null}>
             <GamePage

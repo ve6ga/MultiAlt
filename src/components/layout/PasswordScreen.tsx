@@ -108,7 +108,7 @@ export function PasswordScreen({ mode = "unlock" }: { mode?: "unlock" | "lock" }
 
       <div className="vault-brand">
         <AppMark size={20} />
-        <span>MultiAlt</span>
+        <span>RBXAM</span>
         {IS_PRO_BUILD ? <span className="text-[11px] font-bold text-[var(--accent-color)]">PRO</span> : null}
       </div>
 
@@ -116,7 +116,7 @@ export function PasswordScreen({ mode = "unlock" }: { mode?: "unlock" | "lock" }
         <span className="unlock-mark">
           <AppMark size={56} radius={16} />
         </span>
-        <h1 className="unlock-title">{locking ? t("MultiAlt is locked") : t("Restricted Access")}</h1>
+        <h1 className="unlock-title">{locking ? t("RBXAM is locked") : t("Restricted Access")}</h1>
         <p className="unlock-subtitle">
           {locking
             ? t("Locked after a while without use. Enter your password to continue; everything you started keeps running.")

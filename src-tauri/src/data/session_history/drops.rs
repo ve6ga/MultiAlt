@@ -26,10 +26,8 @@ const DROP_DECISION_WINDOW_MS: i64 = 24 * 3_600_000;
 /// `notAttempted` e `cancelled` (15/11/2026) são decisões, não desfechos.
 const RECOVERY_OUTCOMES: [&str; 4] = ["reconnected", "backByItself", "gaveUp", "stopped"];
 /// Pontos da linha do tempo que vão para a tela (os mais novos).
-#[cfg(test)]
 pub const MAX_DROP_POINTS: usize = 2_000;
 /// Quedas que vão para a lista com os detalhes de cada uma (as mais novas).
-#[cfg(test)]
 pub const MAX_DROP_DETAILS: usize = 50;
 /// Abaixo disto a RAM livre conta como pouca, mesmo sem o `tight_memory`.
 pub const LOW_FREE_MEMORY_MB: u64 = 1_024;
@@ -311,10 +309,8 @@ fn drop_records_from(events: &[HistoryEvent], stints: &[Stint], now_ms: i64) -> 
 }
 
 /// Os períodos da tela.
-#[cfg(test)]
 pub const DROP_PERIODS_DAYS: [u32; 3] = [1, 7, 30];
 
-#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DropCount {
@@ -322,7 +318,6 @@ pub struct DropCount {
     pub count: usize,
 }
 
-#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DropCodeCount {
@@ -332,7 +327,6 @@ pub struct DropCodeCount {
 }
 
 /// Uma linha do ranking.
-#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DropCategoryRow {
@@ -349,7 +343,6 @@ pub struct DropCategoryRow {
 }
 
 /// Um ponto da linha do tempo.
-#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DropPoint {
@@ -362,7 +355,6 @@ pub struct DropPoint {
 
 /// Uma conclusão do diagnóstico PRO, com a evidência. A tela escreve a frase
 /// a partir do `kind` e dos números.
-#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DropFinding {
@@ -380,7 +372,6 @@ pub struct DropFinding {
     pub fixes: Vec<&'static str>,
 }
 
-#[cfg(test)]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DropDiagnosis {
@@ -392,7 +383,6 @@ pub struct DropDiagnosis {
 }
 
 /// O que a tela recebe.
-#[cfg(test)]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DropReport {
@@ -423,7 +413,6 @@ pub struct DropReport {
     pub diagnosis_locked: bool,
 }
 
-#[cfg(test)]
 fn top_counts(ids: impl Iterator<Item = i64>, limit: usize) -> Vec<DropCount> {
     let mut counts: HashMap<i64, usize> = HashMap::new();
     for id in ids {
@@ -437,7 +426,6 @@ fn top_counts(ids: impl Iterator<Item = i64>, limit: usize) -> Vec<DropCount> {
 
 /// Quantos momentos com duas ou mais contas caindo juntas (quedas encadeadas a
 /// até `DROP_TOGETHER_WINDOW_MS` uma da outra), e quantas quedas neles.
-#[cfg(test)]
 fn together_moments(records: &[&DropRecord]) -> (usize, usize) {
     let mut moments = 0;
     let mut drops = 0;
@@ -458,7 +446,6 @@ fn together_moments(records: &[&DropRecord]) -> (usize, usize) {
 }
 
 /// Tempo em jogo de cada trecho dentro de `[since, now]`.
-#[cfg(test)]
 fn clipped_play_ms(stint: &Stint, since: i64, now_ms: i64) -> i64 {
     if stint.end.is_none() && stint.end_kind != SessionEnd::Ongoing {
         return 0;
@@ -473,7 +460,6 @@ fn clipped_play_ms(stint: &Stint, since: i64, now_ms: i64) -> i64 {
 /// comando `get_drop_report` da grátis é um molde que nem chega aqui, e a conta
 /// não vai no exe grátis. O "Report a problem", das duas builds, usa
 /// `drop_records`, que fica.
-#[cfg(test)]
 pub fn drop_report(
     events: &[HistoryEvent],
     playing: &HashSet<i64>,
@@ -578,7 +564,6 @@ pub fn drop_report(
 
 /// O diagnóstico só existe na build PRO (session_history/drop_diagnosis.rs);
 /// nos testes da edição grátis, o relatório sai sem ele.
-#[cfg(test)]
 fn diagnosis_for(_records: &[&DropRecord], _stints: &[Stint], _since: i64, _now_ms: i64) -> Option<DropDiagnosis> {
     None
 }

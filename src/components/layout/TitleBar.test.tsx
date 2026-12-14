@@ -30,7 +30,7 @@ afterEach(cleanup);
 describe("TitleBar", () => {
   it("shows the app name", () => {
     render(<TitleBar />);
-    expect(screen.getByText("MultiAlt")).toBeInTheDocument();
+    expect(screen.getByText("RBXAM")).toBeInTheDocument();
   });
 
   // Pedido do dono (24/10/2026): a versão sempre no título.

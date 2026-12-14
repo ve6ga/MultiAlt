@@ -723,25 +723,7 @@ function PresetEditor({ initial, onDone }: { initial: LaunchPreset; onDone: () =
             )}
             {errorFor("schedule")}
           </div>
-        ) : (
-          <div data-testid="preset-schedule-locked" className="rounded-xl border theme-border p-3">
-            <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--panel-fg)]">
-              <Clock size={13} strokeWidth={1.75} aria-hidden="true" />
-              {t("Open and close at a set time")}
-              <ProBadge />
-            </div>
-            <p className="text-[11px] theme-muted mt-1">
-              {t("Opening and closing presets is a PRO feature. A schedule that's already saved stays saved.")}
-            </p>
-            <button
-              type="button"
-              onClick={() => openUpgradeDialog("launch_presets")}
-              className="sidebar-btn-sm mt-2"
-            >
-              {t("Unlock with PRO")}
-            </button>
-          </div>
-        )}
+        ) : null}
       </div>
 
       {/* Erro do backend: fora da área rolável, sempre à vista junto do Save. */}

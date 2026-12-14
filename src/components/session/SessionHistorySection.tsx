@@ -1,23 +1,65 @@
 import { useTr } from "../../i18n/text";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "../../store";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Gamepad2, History, Users, X } from "lucide-react";
 import { useGameIdentity } from "../../hooks/useGameIdentity";
 import { useGameSessions } from "../../hooks/useGameSessions";
-import { IS_PRO_BUILD } from "../../pro/edition";
-import { ProBadge } from "../../pro/ProBadge";
 import type { GameSession } from "../../types";
 import { formatDuration, formatWhen } from "../../utils/sessionHistory";
 import { accountCountLabel, liveDurationMs, visibleSessions } from "../../utils/gameSessions";
 import { ClearHistoryButton } from "./ClearHistoryButton";
-import { SessionHistoryLocked } from "./SessionHistoryLocked";
 
-/** Detalhe de cada conta: só na PRO (o código nem vai para a build grátis). */
-const GameSessionDetails = IS_PRO_BUILD
-  ? lazy(() => Promise.resolve({} as Record<string, import("react").ComponentType<any> & ((...args: any[]) => any) & Record<string, any>>).then((m) => ({ default: m.GameSessionDetails })))
-  : null;
+function GameSessionDetails({ session, now }: { session: GameSession; asOf: number; now: number }) {
+  const t = useTr();
+  const store = useStore();
+  const { i18n } = useTranslation();
+  const accountsById = new Map(store.accounts.map((a) => [a.UserID, a]));
+
+  if (!session.accounts || session.accounts.length === 0) {
+    return (
+      <div className="px-4 py-2 text-[12px] theme-muted border-t theme-border">
+        {t("No per-account details recorded for this session.")}
+      </div>
+    );
+  }
+
+  return (
+    <div className="border-t theme-border bg-black/20 px-4 py-2">
+      <ul className="divide-y divide-[var(--border-subtle)]">
+        {session.accounts.map((acc) => {
+          const known = accountsById.get(acc.userId);
+          const displayName = known ? (known.Alias || known.Username) : `#${acc.userId}`;
+          const ms = acc.leftAt === null ? Math.max(acc.playMs, now - acc.joinedAt) : acc.playMs;
+          const serverShort = acc.servers.length > 0 ? acc.servers[acc.servers.length - 1].slice(0, 8) : null;
+          return (
+            <li key={`${acc.userId}-${acc.joinedAt}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1.5 text-[12px]">
+              <span className="font-medium text-[var(--ink)] min-w-[120px] truncate">{displayName}</span>
+              <span className="theme-muted tabular-nums">
+                {formatWhen(acc.joinedAt, now, t, i18n.language)}
+                {acc.leftAt ? ` – ${formatWhen(acc.leftAt, now, t, i18n.language)}` : ` · ${t("In game")}`}
+              </span>
+              <span className="tabular-nums font-medium text-[var(--ink)]">{formatDuration(ms)}</span>
+              {acc.drops > 0 && (
+                <span className="text-red-400 tabular-nums">
+                  {acc.drops === 1 ? t("1 drop") : t("{{count}} drops", { count: acc.drops })}
+                </span>
+              )}
+              {acc.rejoins > 0 && (
+                <span className="text-emerald-400 tabular-nums">
+                  {acc.rejoins === 1 ? t("1 rejoin") : t("{{count}} rejoins", { count: acc.rejoins })}
+                </span>
+              )}
+              {acc.region && <span className="theme-muted">{acc.region}</span>}
+              {serverShort && <span className="theme-muted font-mono text-[11px] ms-auto">{serverShort}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 /** Quanto o "Undo" do X fica oferecido (o mesmo tempo da remoção de contas). */
 const UNDO_TOAST_MS = 10_000;
@@ -42,7 +84,7 @@ export function SessionHistorySection() {
 
   const sessions = visibleSessions(page?.sessions ?? [], hidden);
   const anyOngoing = sessions.some((s) => s.ongoing);
-  const full = page?.full === true && GameSessionDetails !== null;
+  const full = page?.full !== false;
   const total = page ? Math.max(0, page.total - hidden.size) : 0;
 
   // O tempo da sessão em jogo anda sozinho (um relógio de 1 s só com uma em jogo).
@@ -104,7 +146,6 @@ export function SessionHistorySection() {
         <h2 className="sess-title min-w-0">
           <History size={13} strokeWidth={1.75} aria-hidden="true" />
           {t("Game sessions")}
-          {full ? <ProBadge feature="session_history" /> : null}
         </h2>
         {full && total > 0 && (
           <span className="sess-count">
@@ -127,7 +168,7 @@ export function SessionHistorySection() {
           <p className="px-3 py-3 text-[12px] theme-muted">{t("Loading...")}</p>
         ) : sessions.length === 0 ? (
           <p data-testid="session-history-empty" className="px-3 py-3 text-[12.5px] leading-[1.5] theme-muted">
-            {t("No game sessions yet. Games your accounts play while MultiAlt is open show up here.")}
+            {t("No game sessions yet. Games your accounts play while RBXAM is open show up here.")}
           </p>
         ) : (
           <ul>
@@ -141,18 +182,13 @@ export function SessionHistorySection() {
                 onToggle={() => toggleOpen(session.id)}
                 onDelete={() => void deleteSession(session)}
               >
-                {full && open.has(session.id) && GameSessionDetails && page && (
-                  <Suspense fallback={null}>
-                    <GameSessionDetails session={session} asOf={page.asOf} now={now} />
-                  </Suspense>
+                {full && open.has(session.id) && page && (
+                  <GameSessionDetails session={session} asOf={page.asOf} now={now} />
                 )}
               </SessionRow>
             ))}
           </ul>
         )}
-        {/* Grátis: a última sessão em resumo; o histórico inteiro e os
-            detalhes de cada conta são PRO — à vista, borrados, com o upgrade. */}
-        {!full && page && <SessionHistoryLocked older={Math.max(0, total - sessions.length)} />}
       </div>
     </section>
   );

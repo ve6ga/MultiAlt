@@ -226,8 +226,8 @@ describe("GamePage — servers", () => {
 describe("GamePage — no place", () => {
   it("asks for a game and does not ask the backend for a page", () => {
     renderPage({ placeId: "" });
-    expect(screen.getByText("Open a game")).toBeInTheDocument();
-    expect(screen.getByLabelText("Place ID")).toBeInTheDocument();
+    expect(screen.getByText("Search or open a game")).toBeInTheDocument();
+    expect(screen.getByLabelText("Search game name, Place ID, or game link")).toBeInTheDocument();
     expect(callsFor("get_game_page")).toHaveLength(0);
   });
 
