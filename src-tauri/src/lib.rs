@@ -632,6 +632,21 @@ pub fn run() {
             start_caption_color_loop(app.handle().clone());
 
             let settings = app.state::<SettingsStore>();
+            #[cfg(target_os = "windows")]
+            if settings.get_bool("General", "EnableMultiRbx") {
+                let reserve = settings
+                    .get("General", "ReserveSingletonEvent")
+                    .ok()
+                    .flatten()
+                    .map(|v| v != "false")
+                    .unwrap_or(true);
+                platform::windows::set_singleton_reservation_enabled(reserve);
+                std::thread::spawn(|| {
+                    if let Err(e) = platform::windows::enable_multi_roblox() {
+                        eprintln!("Startup Multi Roblox init skipped: {e}");
+                    }
+                });
+            }
             // Perfis anônimos do navegador que sobraram: apagados sem segurar o boot.
             if !chromium::commands::keeps_browser_data(&settings) {
                 let login = chromium::ChromiumManager::login_profile(app.handle());

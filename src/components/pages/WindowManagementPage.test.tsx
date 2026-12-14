@@ -327,10 +327,10 @@ describe("Window management › size and grid options", () => {
     expect(screen.getAllByText("Turn on Choose the window size first").length).toBe(2);
   });
 
-  it("turns arrange on launch on by default, and the grid options say they apply to the button too", async () => {
+  it("omits arrange on launch, and the grid options say they apply to the button too", async () => {
     liveStore();
     render(<WindowManagementPage active onLeave={vi.fn()} />);
-    expect(screen.getByRole("switch", { name: /Arrange in grid on launch/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("switch", { name: /Arrange in grid on launch/ })).not.toBeInTheDocument();
     for (const label of [/Allow smaller windows in the grid/, /Remove window borders in the grid/]) {
       const toggle = screen.getByRole("switch", { name: label });
       expect(toggle).toHaveAttribute("aria-checked", "false");
