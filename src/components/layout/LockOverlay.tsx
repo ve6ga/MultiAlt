@@ -28,7 +28,7 @@ export function LockOverlay() {
       ref={ref}
       role="dialog"
       aria-modal="true"
-      aria-label={t("MultiAlt is locked")}
+      aria-label={t("RBXAM is locked")}
       data-testid="lock-overlay"
       className="theme-app fixed inset-0 z-[1000] overflow-auto"
       // Esc, Ctrl+A e afins digitados no campo de senha não podem chegar aos

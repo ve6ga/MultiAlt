@@ -16,10 +16,10 @@ describe("ProPage", () => {
     expect(screen.queryByTestId("pro-locked-live")).toBeNull();
   });
 
-  it("renders the locked page in the free build, where there is no real page", () => {
+  it("renders nothing when there is no real page (PRO paywalls stripped)", () => {
     for (const feature of ["live", "discord_webhook", "groups"] as const) {
       const { unmount } = render(<ProPage Page={null} feature={feature} active onLeave={vi.fn()} />);
-      expect(screen.getByTestId(`pro-locked-${feature}`)).toBeInTheDocument();
+      expect(screen.queryByTestId(`pro-locked-${feature}`)).toBeNull();
       expect(screen.queryByTestId("real-page")).toBeNull();
       unmount();
     }

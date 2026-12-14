@@ -411,7 +411,7 @@ describe("game page", () => {
 
   it("asks to open a game when there is no place", () => {
     renderPage("");
-    expect(screen.getByText("Open a game")).toBeInTheDocument();
+    expect(screen.getByText("Search or open a game")).toBeInTheDocument();
     expect(calls("get_game_page")).toEqual([]);
   });
 });

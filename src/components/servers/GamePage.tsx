@@ -690,14 +690,14 @@ export function GamePage(props: GamePageProps) {
                 onChange={(e) => handleSearchInput(e.target.value)}
                 placeholder={t("Search game name, Place ID, or game link")}
                 aria-label={t("Search game name, Place ID, or game link")}
-                className="ui-field ui-field-sm w-full pr-7"
+                className="ui-field ui-field-sm w-full pe-7"
               />
               {searchText && (
                 <button
                   type="button"
                   onClick={() => handleSearchInput("")}
                   aria-label={t("Clear search")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 theme-muted hover:text-[var(--ink)]"
+                  className="absolute end-2 top-1/2 -translate-y-1/2 theme-muted hover:text-[var(--ink)]"
                 >
                   <X size={13} strokeWidth={2} />
                 </button>

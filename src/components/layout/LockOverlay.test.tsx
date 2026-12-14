@@ -28,7 +28,7 @@ afterEach(cleanup);
 describe("LockOverlay (locked after inactivity)", () => {
   it("says the app is locked and that what was started keeps running", () => {
     renderLock();
-    expect(screen.getByRole("dialog", { name: "MultiAlt is locked" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "RBXAM is locked" })).toBeInTheDocument();
     expect(screen.getByText(/everything you started keeps running/)).toBeInTheDocument();
   });
 
