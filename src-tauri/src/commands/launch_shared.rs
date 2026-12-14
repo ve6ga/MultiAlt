@@ -390,15 +390,10 @@ pub(crate) fn pids_keeping_own_window(
         .collect()
 }
 
-/// `General.AutoArrangeGrid`, ligado por padrão (também quando a chave sumiu
-/// do INI).
-pub(crate) fn auto_arrange_grid_enabled(settings: &SettingsStore) -> bool {
-    settings
-        .get("General", "AutoArrangeGrid")
-        .ok()
-        .flatten()
-        .map(|v| v != "false")
-        .unwrap_or(true)
+/// `General.AutoArrangeGrid` was removed so launching Roblox never resizes or
+/// snaps windows into the grid automatically; manual "Arrange in grid" stays.
+pub(crate) fn auto_arrange_grid_enabled(_settings: &SettingsStore) -> bool {
+    false
 }
 
 /// Monitores (índices de 1 em diante; vazio = todos) e gap da grade — os
@@ -4037,16 +4032,15 @@ mod client_window_plan_tests {
     }
 
     #[test]
-    fn the_automatic_grid_is_on_by_default() {
+    fn the_automatic_grid_is_disabled_by_default() {
         let settings = temp_settings("grid-default");
-        assert!(auto_arrange_grid_enabled(&settings));
-        // Chave apagada do INI: continua o padrão.
-        settings.set("General", "AutoArrangeGrid", "").unwrap();
-        assert!(auto_arrange_grid_enabled(&settings));
+        assert!(!auto_arrange_grid_enabled(&settings));
+        settings.set("General", "AutoArrangeGrid", "true").unwrap();
+        assert!(!auto_arrange_grid_enabled(&settings));
     }
 
     #[test]
-    fn the_automatic_grid_turns_off_only_with_false() {
+    fn the_automatic_grid_stays_off_with_false() {
         let settings = temp_settings("grid-off");
         settings.set("General", "AutoArrangeGrid", "false").unwrap();
         assert!(!auto_arrange_grid_enabled(&settings));

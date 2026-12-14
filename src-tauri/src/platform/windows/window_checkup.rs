@@ -615,9 +615,6 @@ pub fn diagnose(
         let mut f = CheckupFinding::new("overlap", Problem).windows(involved).count(pairs.len());
         if arrange_clears {
             f = f.fix(CheckupFix::ArrangeNow);
-            if !settings.auto_arrange {
-                f = f.fix(CheckupFix::EnableAutoArrange);
-            }
         } else {
             for fix in setting_fixes(true) {
                 f = f.fix(fix);
@@ -730,9 +727,6 @@ pub fn diagnose(
     let own: Vec<usize> = windows.iter().filter(|w| w.own_size).map(|w| w.number).collect();
     if !own.is_empty() {
         out.push(CheckupFinding::new("own_size_windows", Info).windows(own));
-    }
-    if !settings.auto_arrange && grid.len() >= 2 {
-        out.push(CheckupFinding::new("auto_arrange_off", Info).fix(CheckupFix::EnableAutoArrange));
     }
 
     finish(&mut out, settings);
@@ -1095,12 +1089,12 @@ mod window_checkup_tests {
     }
 
     #[test]
-    fn overlap_with_arrange_on_launch_off_also_suggests_turning_it_on() {
+    fn overlap_with_arrange_on_launch_off_suggests_manual_arrange_only() {
         let monitors = [mon(1, 0, 0, 1920, 1080, 100)];
         let s = CheckupSettings { auto_arrange: false, ..settings() };
         let (_, _, findings) = run(&monitors, vec![win(1, 100, 100, 816, 638), win(2, 300, 200, 816, 638)], &s);
-        assert!(find(&findings, "overlap").fixes.contains(&CheckupFix::EnableAutoArrange));
-        assert!(codes(&findings).contains(&"auto_arrange_off"));
+        assert!(find(&findings, "overlap").fixes.contains(&CheckupFix::ArrangeNow));
+        assert!(!codes(&findings).contains(&"auto_arrange_off"));
     }
 
     #[test]
@@ -1469,7 +1463,6 @@ mod window_checkup_tests {
             "grid_too_small",
             "saved_monitor_missing",
             "smaller_than_cell",
-            "auto_arrange_off",
         ] {
             assert!(checked.contains(code), "no scenario offers a fix for {code}");
         }

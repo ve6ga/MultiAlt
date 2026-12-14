@@ -150,16 +150,10 @@ describe("WindowGridSection", () => {
     expect(getStore().addToast).toHaveBeenCalledWith("3 window(s) arranged in grid");
   });
 
-  /** Vem ligada: quem nunca salvou a opção vê o interruptor ligado. */
-  it("turns the grid on launch on by default and off from the card", async () => {
+  it("does not render the removed arrange-on-launch toggle", () => {
     liveStore();
-    const { rerender } = render(<WindowGridSection />);
-    const toggle = screen.getByRole("switch", { name: /Arrange in grid on launch/ });
-    expect(toggle).toHaveAttribute("aria-checked", "true");
-    await userEvent.click(toggle);
-    expect(getStore().updateSetting).toHaveBeenCalledWith("General", "AutoArrangeGrid", "false");
-    rerender(<WindowGridSection />);
-    expect(screen.getByRole("switch", { name: /Arrange in grid on launch/ })).toHaveAttribute("aria-checked", "false");
+    render(<WindowGridSection />);
+    expect(screen.queryByRole("switch", { name: /Arrange in grid on launch/ })).not.toBeInTheDocument();
   });
 
   /**

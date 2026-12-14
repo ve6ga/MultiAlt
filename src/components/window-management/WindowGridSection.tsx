@@ -91,7 +91,6 @@ export function WindowGridSection() {
   const [gapText, setGapText] = useState(() => String(gap));
   const [arrangedAt, setArrangedAt] = useState(0);
   const gapId = useId();
-  const autoArrange = general?.AutoArrangeGrid !== "false";
   const autoFit = general?.GridAutoFit === "true";
   const align = gridAlign(general?.GridAlign);
 
@@ -136,12 +135,6 @@ export function WindowGridSection() {
         <p className="set-heading-hint">
           {t("The grid puts your Roblox windows side by side, so none covers another.")}
         </p>
-        <Toggle
-          checked={autoArrange}
-          onChange={(next) => void store.updateSetting("General", "AutoArrangeGrid", String(next))}
-          label="Arrange in grid on launch"
-          description="Each new Roblox window takes the first free cell of the grid. Accounts with their own window size keep it."
-        />
         {/* Ideia 22 (docs/features/performance.md): só nos clientes que o
             app abriu, no launch e no botão Arrange in grid. */}
         <Toggle

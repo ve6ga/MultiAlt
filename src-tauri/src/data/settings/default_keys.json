@@ -45,7 +45,7 @@
         ["ClientWindowWidth", "1280"],
         ["ClientWindowHeight", "720"],
         ["StartRobloxMinimized", "false"],
-        ["AutoArrangeGrid", "true", "New Roblox windows take the first free cell of the window grid (GridMonitors, GridGap)"],
+        ["AutoArrangeGrid", "false", "Disabled: manual Arrange in grid only"],
         ["GridAllowSmallWindows", "false", "Grid cells may be smaller than Roblox's minimum window (only clients MultiAlt launched)"],
         ["GridAutoFit", "false", "Grid cells take the largest landscape size that fits every window on the grid monitors (replaces the window size and GridAllowSmallWindows)"],
         ["GridBorderless", "false", "Grid windows lose their title bar and border; turning it off gives them back"],
